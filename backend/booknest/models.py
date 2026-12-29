@@ -6,7 +6,7 @@ from datetime import date
 from typing import Optional
 
 from sqlalchemy import Date, ForeignKey, Integer, String
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .database import Base
 
@@ -42,3 +42,5 @@ class Loan(Base):
     due_on: Mapped[date] = mapped_column(Date, nullable=False)
     returned_on: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    book: Mapped[Book] = relationship()
+    member: Mapped[Member] = relationship()

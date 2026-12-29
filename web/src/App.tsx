@@ -50,7 +50,6 @@ export default function App() {
   const [actionError, setActionError] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
   const requestSeq = useRef(0);
-  const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -59,7 +58,7 @@ export default function App() {
         setQuery(next);
         setPage(1);
       }
-    }, 250);
+    }, 200);
     return () => window.clearTimeout(timer);
   }, [queryInput, query]);
 
@@ -85,12 +84,9 @@ export default function App() {
   useEffect(() => {
     requestSeq.current += 1;
     const seq = requestSeq.current;
-    abortRef.current?.abort();
-    const controller = new AbortController();
-    abortRef.current = controller;
     setLoading(true);
     setError("");
-    fetchLoans({ q: query, status, page, page_size: PAGE_SIZE }, controller.signal)
+    fetchLoans({ q: query, status, page, page_size: PAGE_SIZE })
       .then((result) => {
         if (seq !== requestSeq.current) {
           return;
@@ -99,16 +95,13 @@ export default function App() {
         setLoading(false);
       })
       .catch((caught: unknown) => {
-        if (controller.signal.aborted || seq !== requestSeq.current) {
+        if (seq !== requestSeq.current) {
           return;
         }
         void caught;
         setError(LOAD_ERROR);
         setLoading(false);
       });
-    return () => {
-      controller.abort();
-    };
   }, [query, status, page, refreshKey]);
 
   const items: LoanItem[] = data?.items ?? [];

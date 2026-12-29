@@ -1,4 +1,4 @@
-"""查询层：所有读取都用 SQLAlchemy Core 的 select() 显式连接并一次加载关联列。"""
+"""替代实现的查询层：ORM Session + joinedload，一次查询加载图书与读者。"""
 
 from __future__ import annotations
 
@@ -8,8 +8,10 @@ from datetime import date
 from typing import Any, Optional
 
 from sqlalchemy import func, or_, select
-from sqlalchemy.engine import Connection, Engine
+from sqlalchemy.engine import Engine
+from sqlalchemy.orm import Session, joinedload
 
+from .database import make_sessionmaker
 from .models import Book, Loan, Member
 from .timeutil import utc_today
 
@@ -73,6 +75,16 @@ LOAN_COLUMNS = (
 )
 
 
+def _joined(stmt):
+    return stmt.join(Book, Loan.book_id == Book.id).join(
+        Member, Loan.member_id == Member.id
+    )
+
+
+def _snapshot(row) -> LoanSnapshot:
+    return LoanSnapshot(*row)
+
+
 def escape_like(text: str) -> str:
     return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
@@ -88,33 +100,41 @@ def _search_clause(q: str):
     )
 
 
-def _status_clauses(status: str, as_of: date) -> list:
-    if status == "active":
-        return [Loan.returned_on.is_(None), Loan.due_on >= as_of]
-    if status == "overdue":
-        return [Loan.returned_on.is_(None), Loan.due_on < as_of]
-    if status == "returned":
-        return [Loan.returned_on.is_not(None)]
-    return []
-
-
-def _joined(stmt):
-    return stmt.join(Book, Loan.book_id == Book.id).join(
-        Member, Loan.member_id == Member.id
+def _base_select():
+    return (
+        select(Loan)
+        .options(joinedload(Loan.book), joinedload(Loan.member))
+        .join(Book, Loan.book_id == Book.id)
+        .join(Member, Loan.member_id == Member.id)
     )
 
 
-def _snapshot(row) -> LoanSnapshot:
-    return LoanSnapshot(*row)
-
-
-def fetch_loan_snapshot(
-    connection: Connection, loan_id: int
-) -> Optional[LoanSnapshot]:
-    row = connection.execute(
-        _joined(select(*LOAN_COLUMNS)).where(Loan.id == loan_id)
-    ).first()
-    return _snapshot(row) if row is not None else None
+def loan_view(loan: Loan, as_of: date) -> dict[str, Any]:
+    effective_end = loan.returned_on if loan.returned_on is not None else as_of
+    overdue_days = max(0, (effective_end - loan.due_on).days)
+    overdue = loan.returned_on is None and overdue_days > 0
+    if loan.returned_on is not None:
+        status = "returned"
+    elif overdue:
+        status = "overdue"
+    else:
+        status = "active"
+    return {
+        "id": loan.id,
+        "code": loan.code,
+        "book_id": loan.book_id,
+        "book_title": loan.book.title if loan.book is not None else "",
+        "member_id": loan.member_id,
+        "member_name": loan.member.name if loan.member is not None else "",
+        "borrowed_on": loan.borrowed_on.isoformat(),
+        "due_on": loan.due_on.isoformat(),
+        "returned_on": loan.returned_on.isoformat() if loan.returned_on else None,
+        "status": status,
+        "overdue": overdue,
+        "overdue_days": overdue_days,
+        "fine_cents": overdue_days * FINE_PER_DAY_CENTS,
+        "version": loan.version,
+    }
 
 
 def list_loans(
@@ -126,19 +146,18 @@ def list_loans(
     page: int,
     page_size: int,
 ) -> dict[str, Any]:
-    clauses = []
-    search = _search_clause(q)
-    if search is not None:
-        clauses.append(search)
-
-    with engine.connect() as connection:
-        summary_rows = connection.execute(
-            _joined(select(Loan.due_on, Loan.returned_on)).where(*clauses)
-        ).all()
-        active = 0
-        overdue = 0
-        returned = 0
-        fine_cents_open = 0
+    session: Session = make_sessionmaker(engine)()
+    try:
+        summary_stmt = (
+            select(Loan.due_on, Loan.returned_on)
+            .join(Book, Loan.book_id == Book.id)
+            .join(Member, Loan.member_id == Member.id)
+        )
+        search_clause = _search_clause(q)
+        if search_clause is not None:
+            summary_stmt = summary_stmt.where(search_clause)
+        summary_rows = session.execute(summary_stmt).all()
+        active = overdue = returned = fine_cents_open = 0
         for due_on, returned_on in summary_rows:
             if returned_on is not None:
                 returned += 1
@@ -155,25 +174,38 @@ def list_loans(
             "fine_cents_open": fine_cents_open,
         }
 
-        status_clauses = _status_clauses(status, as_of)
-        all_clauses = [*clauses, *status_clauses]
-        total = (
-            connection.scalar(
-                _joined(select(func.count(Loan.id))).where(*all_clauses)
-            )
-            or 0
+        clauses = []
+        if search_clause is not None:
+            clauses.append(search_clause)
+        if status == "active":
+            clauses.extend([Loan.returned_on.is_(None), Loan.due_on >= as_of])
+        elif status == "overdue":
+            clauses.extend([Loan.returned_on.is_(None), Loan.due_on < as_of])
+        elif status == "returned":
+            clauses.append(Loan.returned_on.is_not(None))
+
+        count_stmt = (
+            select(func.count(Loan.id))
+            .join(Book, Loan.book_id == Book.id)
+            .join(Member, Loan.member_id == Member.id)
+            .where(*clauses)
         )
+        total = session.scalar(count_stmt) or 0
         total_pages = math.ceil(total / page_size) if total else 0
-        rows = connection.execute(
-            _joined(select(*LOAN_COLUMNS))
-            .where(*all_clauses)
+        items_stmt = (
+            _base_select()
+            .where(*clauses)
             .order_by(Loan.due_on.asc(), Loan.id.asc())
             .offset((page - 1) * page_size)
             .limit(page_size)
-        ).all()
+        )
+        loans = session.scalars(items_stmt).unique().all()
+        items = [loan_view(loan, as_of) for loan in loans]
+    finally:
+        session.close()
 
     return {
-        "items": [_snapshot(row).view(as_of) for row in rows],
+        "items": items,
         "page": page,
         "page_size": page_size,
         "total": total,
@@ -184,63 +216,57 @@ def list_loans(
 
 
 def list_books(engine: Engine) -> dict[str, Any]:
-    with engine.connect() as connection:
-        books = connection.execute(
-            select(
-                Book.id,
-                Book.title,
-                Book.author,
-                Book.isbn,
-                Book.copies_total,
-                Book.replacement_cents,
-            ).order_by(Book.id.asc())
-        ).all()
+    session: Session = make_sessionmaker(engine)()
+    try:
+        books = session.scalars(select(Book).order_by(Book.id.asc())).all()
         unreturned = dict(
-            connection.execute(
+            session.execute(
                 select(Loan.book_id, func.count(Loan.id))
                 .where(Loan.returned_on.is_(None))
                 .group_by(Loan.book_id)
             ).all()
         )
-    items = [
-        {
-            "id": book.id,
-            "title": book.title,
-            "author": book.author,
-            "isbn": book.isbn,
-            "copies_total": book.copies_total,
-            "copies_available": book.copies_total - int(unreturned.get(book.id, 0)),
-            "replacement_cents": book.replacement_cents,
-        }
-        for book in books
-    ]
+        items = [
+            {
+                "id": book.id,
+                "title": book.title,
+                "author": book.author,
+                "isbn": book.isbn,
+                "copies_total": book.copies_total,
+                "copies_available": book.copies_total
+                - int(unreturned.get(book.id, 0)),
+                "replacement_cents": book.replacement_cents,
+            }
+            for book in books
+        ]
+    finally:
+        session.close()
     return {"items": items, "total": len(items)}
 
 
 def list_members(engine: Engine) -> dict[str, Any]:
-    with engine.connect() as connection:
-        members = connection.execute(
-            select(Member.id, Member.name, Member.email, Member.max_loans).order_by(
-                Member.id.asc()
-            )
-        ).all()
+    session: Session = make_sessionmaker(engine)()
+    try:
+        members = session.scalars(select(Member).order_by(Member.id.asc())).all()
         unreturned = dict(
-            connection.execute(
+            session.execute(
                 select(Loan.member_id, func.count(Loan.id))
                 .where(Loan.returned_on.is_(None))
                 .group_by(Loan.member_id)
             ).all()
         )
-    items = [
-        {
-            "id": member.id,
-            "name": member.name,
-            "email": member.email,
-            "max_loans": member.max_loans,
-            "active_loans": int(unreturned.get(member.id, 0)),
-        }
-        for member in members
-    ]
+        items = [
+            {
+                "id": member.id,
+                "name": member.name,
+                "email": member.email,
+                "max_loans": member.max_loans,
+                "active_loans": int(unreturned.get(member.id, 0)),
+            }
+            for member in members
+        ]
+    finally:
+        session.close()
     return {"items": items, "total": len(items)}
 
 

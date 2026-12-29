@@ -1,9 +1,8 @@
-"""业务写入层：BEGIN IMMEDIATE 串行化写事务，版本检查与写入在同一事务内完成。"""
+"""替代实现的写入层：用带条件的 UPDATE 一次完成版本与状态守卫。"""
 
 from __future__ import annotations
 
 from contextlib import contextmanager
-from dataclasses import replace
 from datetime import date, timedelta
 from typing import Iterator, Optional
 
@@ -12,8 +11,10 @@ from sqlalchemy.engine import Connection, Engine
 
 from .errors import ApiError
 from .models import Book, Loan, Member
-from .repository import LOAN_DAYS, LoanSnapshot, fetch_loan_snapshot
+from .repository import LOAN_COLUMNS, LoanSnapshot, _joined, _snapshot
 from .timeutil import utc_today
+
+LOAN_DAYS = 14
 
 
 @contextmanager
@@ -28,6 +29,13 @@ def write_transaction(engine: Engine) -> Iterator[Connection]:
         raise
     finally:
         connection.close()
+
+
+def _current(connection: Connection, loan_id: int) -> Optional[LoanSnapshot]:
+    row = connection.execute(
+        _joined(select(*LOAN_COLUMNS)).where(Loan.id == loan_id)
+    ).first()
+    return _snapshot(row) if row is not None else None
 
 
 def checkout(
@@ -54,39 +62,29 @@ def checkout(
         if member is None:
             raise ApiError(404, "member_not_found")
 
-        unreturned = (
-            connection.scalar(
-                select(func.count(Loan.id)).where(
-                    Loan.book_id == book_id, Loan.returned_on.is_(None)
-                )
-            )
-            or 0
+        unreturned = select(func.count(Loan.id)).where(
+            Loan.book_id == book_id, Loan.returned_on.is_(None)
         )
-        if unreturned >= book.copies_total:
+        overdue = select(func.count(Loan.id)).where(
+            Loan.member_id == member_id,
+            Loan.returned_on.is_(None),
+            Loan.due_on < effective_borrowed,
+        )
+        active = select(func.count(Loan.id)).where(
+            Loan.member_id == member_id, Loan.returned_on.is_(None)
+        )
+        stats = connection.execute(
+            select(
+                unreturned.scalar_subquery().label("unreturned"),
+                overdue.scalar_subquery().label("overdue"),
+                active.scalar_subquery().label("active"),
+            )
+        ).one()
+        if stats.unreturned >= book.copies_total:
             raise ApiError(409, "copy_unavailable")
-
-        overdue = (
-            connection.scalar(
-                select(func.count(Loan.id)).where(
-                    Loan.member_id == member_id,
-                    Loan.returned_on.is_(None),
-                    Loan.due_on < effective_borrowed,
-                )
-            )
-            or 0
-        )
-        if overdue:
+        if stats.overdue:
             raise ApiError(409, "member_has_overdue")
-
-        active_loans = (
-            connection.scalar(
-                select(func.count(Loan.id)).where(
-                    Loan.member_id == member_id, Loan.returned_on.is_(None)
-                )
-            )
-            or 0
-        )
-        if active_loans >= member.max_loans:
+        if stats.active >= member.max_loans:
             raise ApiError(409, "loan_limit_reached")
 
         next_id = (connection.scalar(select(func.max(Loan.id))) or 0) + 1
@@ -128,33 +126,33 @@ def renew(
 ) -> dict:
     as_of_date = as_of or utc_today()
     with write_transaction(engine) as connection:
-        snapshot = fetch_loan_snapshot(connection, loan_id)
-        if snapshot is None:
-            raise ApiError(404, "not_found")
-        if snapshot.version != version:
-            raise ApiError(
-                409, "version_conflict", current=snapshot.view(as_of_date)
-            )
-        if snapshot.returned_on is not None:
-            raise ApiError(409, "already_returned")
-        if snapshot.due_on < as_of_date:
-            raise ApiError(409, "overdue_cannot_renew")
-        new_due = snapshot.due_on + timedelta(days=LOAN_DAYS)
         result = connection.execute(
             update(Loan)
-            .where(Loan.id == loan_id, Loan.version == version)
-            .values(due_on=new_due, version=version + 1)
-        )
-        if result.rowcount != 1:
-            current = fetch_loan_snapshot(connection, loan_id)
-            raise ApiError(
-                409,
-                "version_conflict",
-                current=current.view(as_of_date) if current else None,
+            .where(
+                Loan.id == loan_id,
+                Loan.version == version,
+                Loan.returned_on.is_(None),
+                Loan.due_on >= as_of_date,
             )
-        return replace(snapshot, due_on=new_due, version=version + 1).view(
-            as_of_date
+            .values(
+                due_on=func.date(Loan.due_on, "+{} days".format(LOAN_DAYS)),
+                version=Loan.version + 1,
+            )
         )
+        if result.rowcount == 0:
+            current = _current(connection, loan_id)
+            if current is None:
+                raise ApiError(404, "not_found")
+            if current.version != version:
+                raise ApiError(
+                    409, "version_conflict", current=current.view(as_of_date)
+                )
+            if current.returned_on is not None:
+                raise ApiError(409, "already_returned")
+            raise ApiError(409, "overdue_cannot_renew")
+        current = _current(connection, loan_id)
+        assert current is not None
+        return current.view(as_of_date)
 
 
 def return_loan(
@@ -166,31 +164,29 @@ def return_loan(
     as_of: Optional[date] = None,
 ) -> dict:
     as_of_date = as_of or utc_today()
+    effective_return = returned_on or as_of_date
     with write_transaction(engine) as connection:
-        snapshot = fetch_loan_snapshot(connection, loan_id)
-        if snapshot is None:
-            raise ApiError(404, "not_found")
-        if snapshot.version != version:
-            raise ApiError(
-                409, "version_conflict", current=snapshot.view(as_of_date)
-            )
-        if snapshot.returned_on is not None:
-            raise ApiError(409, "already_returned")
-        effective_return = returned_on or as_of_date
-        if effective_return < snapshot.borrowed_on:
-            raise ApiError(422, "invalid_return_date")
         result = connection.execute(
             update(Loan)
-            .where(Loan.id == loan_id, Loan.version == version)
-            .values(returned_on=effective_return, version=version + 1)
-        )
-        if result.rowcount != 1:
-            current = fetch_loan_snapshot(connection, loan_id)
-            raise ApiError(
-                409,
-                "version_conflict",
-                current=current.view(as_of_date) if current else None,
+            .where(
+                Loan.id == loan_id,
+                Loan.version == version,
+                Loan.returned_on.is_(None),
+                Loan.borrowed_on <= effective_return,
             )
-        return replace(
-            snapshot, returned_on=effective_return, version=version + 1
-        ).view(as_of_date)
+            .values(returned_on=effective_return, version=Loan.version + 1)
+        )
+        if result.rowcount == 0:
+            current = _current(connection, loan_id)
+            if current is None:
+                raise ApiError(404, "not_found")
+            if current.version != version:
+                raise ApiError(
+                    409, "version_conflict", current=current.view(as_of_date)
+                )
+            if current.returned_on is not None:
+                raise ApiError(409, "already_returned")
+            raise ApiError(422, "invalid_return_date")
+        current = _current(connection, loan_id)
+        assert current is not None
+        return current.view(as_of_date)
