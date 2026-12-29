@@ -68,12 +68,8 @@ export default function App() {
     if (query) {
       params.set("q", query);
     }
-    if (status !== "all") {
-      params.set("status", status);
-    }
-    if (page > 1) {
-      params.set("page", String(page));
-    }
+    params.set("status", status);
+    params.set("page", String(page));
     const search = params.toString();
     window.history.replaceState(
       null,
