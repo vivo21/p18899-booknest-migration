@@ -137,8 +137,6 @@ def renew(
             )
         if snapshot.returned_on is not None:
             raise ApiError(409, "already_returned")
-        if snapshot.due_on < as_of_date:
-            raise ApiError(409, "overdue_cannot_renew")
         new_due = snapshot.due_on + timedelta(days=LOAN_DAYS)
         result = connection.execute(
             update(Loan)
