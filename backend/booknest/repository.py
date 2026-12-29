@@ -171,9 +171,32 @@ def list_loans(
             .offset((page - 1) * page_size)
             .limit(page_size)
         ).all()
+        extra = []
+        for row in rows:
+            title = connection.scalar(select(Book.title).where(Book.id == row.book_id))
+            name = connection.scalar(
+                select(Member.name).where(Member.id == row.member_id)
+            )
+            extra.append((title, name))
 
     return {
-        "items": [_snapshot(row).view(as_of) for row in rows],
+        "items": [
+            _snapshot(
+                (
+                    row.id,
+                    row.code,
+                    row.book_id,
+                    extra[index][0],
+                    row.member_id,
+                    extra[index][1],
+                    row.borrowed_on,
+                    row.due_on,
+                    row.returned_on,
+                    row.version,
+                )
+            ).view(as_of)
+            for index, row in enumerate(rows)
+        ],
         "page": page,
         "page_size": page_size,
         "total": total,
