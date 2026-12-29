@@ -121,10 +121,7 @@ def _apply(connection: Connection, data: dict[str, list[dict[str, Any]]]) -> dic
     }
 
     for book in data["books"]:
-        exists = (
-            connection.execute(select(Book.id).where(Book.id == book["id"])).first()
-            is not None
-        )
+        exists = False
         values = {key: value for key, value in book.items() if key != "id"}
         if exists:
             connection.execute(
@@ -136,12 +133,7 @@ def _apply(connection: Connection, data: dict[str, list[dict[str, Any]]]) -> dic
             report["books"]["inserted"] += 1
 
     for member in data["members"]:
-        exists = (
-            connection.execute(
-                select(Member.id).where(Member.id == member["id"])
-            ).first()
-            is not None
-        )
+        exists = False
         values = {key: value for key, value in member.items() if key != "id"}
         if exists:
             connection.execute(
@@ -158,10 +150,7 @@ def _apply(connection: Connection, data: dict[str, list[dict[str, Any]]]) -> dic
         if loan["book_id"] not in book_ids or loan["member_id"] not in member_ids:
             report["loans"]["skipped_orphan"] += 1
             continue
-        exists = (
-            connection.execute(select(Loan.id).where(Loan.id == loan["id"])).first()
-            is not None
-        )
+        exists = False
         values = {key: value for key, value in loan.items() if key != "id"}
         if exists:
             connection.execute(
