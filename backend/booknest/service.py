@@ -86,9 +86,6 @@ def checkout(
             )
             or 0
         )
-        if active_loans >= member.max_loans:
-            raise ApiError(409, "loan_limit_reached")
-
         next_id = (connection.scalar(select(func.max(Loan.id))) or 0) + 1
         due_on = effective_borrowed + timedelta(days=LOAN_DAYS)
         code = f"L-{1000 + next_id}"
