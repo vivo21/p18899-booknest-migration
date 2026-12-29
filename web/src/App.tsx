@@ -300,7 +300,12 @@ export default function App() {
                   type="button"
                   data-testid="page-next"
                   disabled={outOfRange || currentPage >= totalPages}
-                  onClick={() => setPage(currentPage + 1)}
+                  onClick={() => {
+                    setQueryInput("");
+                    setQuery("");
+                    setStatus("all");
+                    setPage(currentPage + 1);
+                  }}
                 >
                   下一页
                 </button>
