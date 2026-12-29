@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-29T02:41:59.174131+00:00",
+  "generated_at": "2026-12-29T03:36:28.232593+00:00",
   "tool": "verifier/capture_evidence.py",
   "environment": {
     "browser": "Microsoft Edge (Chromium) headless",
@@ -85,7 +85,7 @@
       ],
       "width": 1440,
       "height": 900,
-      "sha256": "8076e2689c0866b92c3fea7b32e1e3b16c85ed5d295af6a7774d0f442fd56c16",
+      "sha256": "3051eecc6ff488565c9f794c1db06e01eb0a037203753f6db48db213eea045cf",
       "tap_expect_ok": true
     },
     {

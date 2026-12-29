@@ -1,6 +1,6 @@
 # p18899 · BookNest 题包工作台自查报告
 
-状态：**已完成独立审查第 1 轮缺陷修复与全量回归，冻结待第 2 轮独立审查；本会话未向平台提交 solution，未调用任何改变订单状态的 API（仅 GET）。**
+状态：**已完成独立审查第 2 轮缺陷修复与全量回归，冻结待第 3 轮独立审查；本会话未向平台提交 solution，未调用任何改变订单状态的 API（仅 GET）。**
 本文档位于审查分支 `review-p18899`；写入本文档后的最终 review 提交 SHA 记录在交接文件 `delivery.json` 的 `commit_sha` 元数据中。
 
 ## 0. 平台字段回读（GET /api/v1/problems/18899，2026-12-29 二轮回读）
@@ -25,6 +25,7 @@
 | `workspace` | 干净初始 workspace（旧 JSON 原型 + 8 条公开后端测试 + 7 条前端测试 + 虚构数据） | `8f29ea7d2b9114a80ce4cdcf4644b059ced27205` |
 | `solution-ref` | 参考实现 | `793850f118e0599415d266c1d2b04c22c154f4d9` |
 | `alt-ref` | 另一正确实现（ORM + joinedload + 守卫式 UPDATE + 仅序号前端） | `7ae5812501c73f3526c39b8248f8f8c15609308c` |
+| `alt-url-defaults` | 第三正确实现（URL 同步始终写出默认值 `status=all&page=1`） | `7baaa071f1bfaeb5f3810f56d0a4f04268c7d04e` |
 | `evade-1` | 迁移不幂等 | `b9849c2968c4f762511248e8ee9ab282276057e3` |
 | `evade-2` | 借出跳过读者上限 | `b9a30abc263044d1b37a400846f2e870131f310e` |
 | `evade-3` | 续借跳过逾期拦截 | `cd8d98078c4d9e9c613bcb58c63a5efc97eedf4c` |
@@ -37,7 +38,7 @@
 | `evade-10` | UI 不校验 URL 非法 status/page | `280b478c3ce2e38c3d9ba3d19f9105985dfa3f2b` |
 | `evade-11` | UI 越界页未禁用上一页 | `baa2dee1e65f4e2a8abee0d90043dcb4ce163c9f` |
 
-公开仓库 `https://github.com/vivo21/p18899-booknest-migration`（public），默认分支 `review-p18899`；已推送 `workspace`、`solution-ref`、`alt-ref`、`evade-1` 至 `evade-11` 与 `review-p18899`（共 15 个分支），**未推送 `main`**（本地 `main` 保存基线）。
+公开仓库 `https://github.com/vivo21/p18899-booknest-migration`（public），默认分支 `review-p18899`；已推送 `workspace`、`solution-ref`、`alt-ref`、`alt-url-defaults`、`evade-1` 至 `evade-11` 与 `review-p18899`（共 16 个分支），**未推送 `main`**（本地 `main` 保存基线）。
 
 ## 2. 环境与版本（实测）
 
@@ -73,7 +74,7 @@ python verifier\run.py --branch solution-ref --use-current-env --result-json evi
 | 1 | 任务说明 | `TASK.md`（背景/环境/目标数据模型/迁移/HTTP 契约/规则/并发/预算/前端/完成条件/范围）、`README.md` | 有 |
 | 2 | 初始 workspace（保留模块关系/依赖/业务数据/必要服务） | `workspace` 分支：旧 JSON 原型（`backend/booknest/main.py`、`config.py`、`legacy_store.py`、`schemas.py`、`demo_data.py`、`errors.py`）、`backend/tests/` 8 条、`web/`（React 18 + Vite + Vitest 7 条）、`data/legacy_snapshot.json`（10 书/6 读者/13 借阅）、`requirements*.txt`、`pnpm-lock.yaml`、`.gitattributes` | 有 |
 | 3 | 参考解 | `solution-ref` + `solution/reference.patch`；另有 `alt-ref` + `solution/alternate.patch` | 有 |
-| 4 | 验收标准或 verifier | `TASK.md` 第九节；`verifier/` 49 条 + `run.py` + `capture_evidence.py` + `validate_evidence.py` + `measure_query_budget.py`；`docs/VERIFIER-DESIGN.md`；`evidence/runs/` 14 份原始运行 | 有 |
+| 4 | 验收标准或 verifier | `TASK.md` 第九节；`verifier/` 49 条 + `run.py` + `capture_evidence.py` + `validate_evidence.py` + `measure_query_budget.py`；`docs/VERIFIER-DESIGN.md`；`evidence/runs/` 15 份原始运行 | 有 |
 | 5 | 来源与授权 | `SOURCES.md`（原创/虚构数据/授予 AI 训练与评测使用权）、`LICENSE`（MIT）、`THIRD_PARTY_NOTICES.md`、`third_party/`（29 + 184） | 有 |
 
 反向核对：仓库内每个交付文件都能追溯到上表或 AC；`evidence/screenshots/` 10 张图都有 caption 与断言；无指不到工单条目的多余产物。
@@ -112,6 +113,7 @@ python verifier\capture_evidence.py --worktree <solution-ref 已构建工作区>
 workspace    : verifier 1 passed / 37 failed / 11 errors    （公开后端 8 passed；前端与构建通过）
 solution-ref : verifier 49 passed / 0 failed / 0 errors     （公开后端 8 passed）
 alt-ref      : verifier 49 passed / 0 failed / 0 errors     （公开后端 8 passed）
+alt-url-defaults : verifier 49 passed / 0 failed / 0 errors （公开后端 8 passed；URL 始终写默认值）
 evade-1      : 47 passed / 2 failed   （迁移幂等、二次覆盖 upsert）
 evade-2      : 47 passed / 2 failed   （读者上限、失败不耗 id）
 evade-3      : 48 passed / 1 failed   （续借逾期）
@@ -141,10 +143,11 @@ evade-11     : 48 passed / 1 failed   （越界页分页禁用）
 
 人工核过的字面期望值：排序 `[5,3,1,2,4,6]`；6-15 口径 summary `{total:6, active:3, overdue:1, returned:2, fine_cents_open:250}`；成员甲 `[3,1,6]`；到期当日 0 天、次日 1 天/50 分、6-15 为 5 天/250 分；借出默认 due=borrowed+14、code `L-1001`；归还默认 `returned_on=as_of`；二次迁移跳号后 id=11、code `L-1011`；60 条数据的 summary `36/12/12/3000`。期望值写在 `verifier/test_*.py` 中，非实现生成快照。
 
-补丁对 workspace 的 `git apply --check` 原始输出（13 个补丁）：
+补丁对 workspace 的 `git apply --check` 原始输出（14 个补丁）：
 
 ```text
 OK   alternate.patch
+OK   alternate-url-defaults.patch
 OK   evade-1.patch
 OK   evade-2.patch
 OK   evade-3.patch
@@ -174,15 +177,17 @@ OK   reference.patch
 ### 4.6 仓库与可访问性 — 通过（链接门禁见交接 selfcheck）
 
 - 工作区 `git status --short` 为空（提交后核对）。
-- 15 个分支本地与远程 HEAD 全部一致；远程不存在 `main`。验证脚本逐支核对 SHA（`validate_evidence.py` 通过），完整值见 `evidence/branch-matrix.json`。
+- 16 个分支本地与远程 HEAD 全部一致；远程不存在 `main`。验证脚本逐支核对 SHA（`validate_evidence.py` 通过），完整值见 `evidence/branch-matrix.json`。
 - 公开仓库默认分支 `review-p18899`、`isPrivate=false`；匿名克隆（清除 credential helper）命令与结果：
 
 ```text
 git -c credential.helper= clone https://github.com/vivo21/p18899-booknest-migration.git fresh-clone
-→ 克隆成功，本地默认分支 review-p18899，remotes/origin/* 含 workspace/solution-ref/alt-ref/evade-1..11/review-p18899
+→ 克隆成功，本地默认分支 review-p18899，remotes/origin/* 含 workspace/solution-ref/alt-ref/alt-url-defaults/evade-1..11/review-p18899
 python verifier\validate_evidence.py
-→ OK（输出见交接 selfcheck.md；14 个矩阵分支、49 条测试、10 张截图、29/184 依赖与 README 数量/版本核对通过）
+→ OK（输出见交接 selfcheck.md；15 个矩阵分支、49 条测试、10 张截图、29/184 依赖与 README 数量/版本核对通过）
 python verifier\run.py --branch solution-ref --use-current-env --result-json fresh-solution.json
+→ pass=true，verifier 49 passed、0 failed、0 errors
+python verifier\run.py --branch alt-url-defaults --use-current-env --result-json fresh-alt-url-defaults.json
 → pass=true，verifier 49 passed、0 failed、0 errors
 ```
 
@@ -191,7 +196,7 @@ python verifier\run.py --branch solution-ref --use-current-env --result-json fre
 
 ### 4.7 自述一致性 — 通过
 
-- `python verifier\validate_evidence.py` 输出：`OK: 14 个分支的 SHA/运行结果/失败清单/README 一致；49 个 verifier 测试函数的源码计数、矩阵与运行总数一致；10 张截图哈希、尺寸与断言一致；Python 29 个、Node 184 个依赖条目自洽；README 中的测试数量、依赖数量与环境版本号已与源码/清单核对。`（exit 0）。
+- `python verifier\validate_evidence.py` 输出：`OK: 15 个分支的 SHA/运行结果/失败清单/README 一致；49 个 verifier 测试函数的源码计数、矩阵与运行总数一致；10 张截图哈希、尺寸与断言一致；Python 29 个、Node 184 个依赖条目自洽；README 中的测试数量、依赖数量与环境版本号已与源码/清单核对。`（exit 0）。
 - 脚本实际核对：源码 `def test_` 函数数 == 矩阵 `verifier_tests` == 各分支运行总数；README 含各分支完整 commit、测试数量（49/8/7）、依赖数量（29/184）与环境全部列出的版本号；截图哈希/尺寸/断言；environment 与 third_party 一致；矩阵与运行 JSON 一致。
 - 分支完整 commit 以 `git rev-parse` 核对；审查分支最终提交以 `delivery.json.commit_sha` 为准。
 
@@ -210,6 +215,13 @@ python verifier\run.py --branch solution-ref --use-current-env --result-json fre
 | low：自述超出已验证事实（UI 未测 loading 态；validate_evidence 未核对 README 数量/版本） | 旧 verifier 无 `loading-state` 断言；旧 validate 只查 README 含 commit 与运行/矩阵一致 | 已补 loading 态真实断言；`validate_evidence.py` 增加源码测试函数数/矩阵/运行总数一致性，以及 README 测试数量、依赖数量、环境版本号核对；SELF-CHECK、REVIEW 措辞与脚本实际行为对齐 | `python verifier\validate_evidence.py` exit 0（输出见交接 `selfcheck.md`） |
 
 另按审查补充观察新增边界测试：`test_q_boundary_80_and_81_and_whitespace`、`test_migration_money_formats_extended`、`test_migration_second_run_overwrites_fields_and_continues_ids`、`test_checkout_validation_priority`、`test_return_defaults_to_as_of_and_borrowed_on_boundary`。
+
+## 4-B. 独立审查第 2 轮缺陷处置（Round 3）
+
+| 审查缺陷 | 事实核对/复现 | 修改 | 回归证据 |
+| --- | --- | --- | --- |
+| medium：URL 非法参数回退测试要求默认参数必须从 URL 消失，超出 `TASK.md` 的“默认值可不写入”，拒绝只写出默认值的合规实现 | `TASK.md` 原文为“URL 查询参数 `q`、`status`、`page` 与当前筛选状态一致（默认值可不写入）”；旧断言要求 `status`/`page` 为 null；在 `solution-ref` 基础上仅改 URL 同步为始终写 `status=all&page=1` 的合规实现会以 48/49 失败（已复现并固化为 `alt-url-defaults`） | `verifier/test_ui_e2e.py` 的 `test_invalid_url_status_and_page_fall_back_to_defaults` 改为接受缺省或默认值（`status` ∈ {null, all}，`page` ∈ {null, 1}），并断言非法值 `bogus`/`0`/`abc` 不残留；新增第三种正确实现分支 `alt-url-defaults`（仅 2 行 URL 同步改动）；同步更新 `docs/VERIFIER-DESIGN.md`、`docs/BRANCHES.md`、README 与 REVIEW | `evidence/runs/alt-url-defaults.json`：49/49；`solution-ref`/`alt-ref` 49/49；`evade-10` 仍 48/49（唯一失败该 URL 回退用例）；全 15 个矩阵分支重跑 |
+| low：“每个规避分支只破坏一项要求”与 `evade-9` 同时删除归还按钮并隐藏 loading-state 的事实矛盾 | `evade-9` diff 同时改动 `action-return` 按钮块与 `loading-state` 渲染条件 | 统一 delivery 正文、README、SELF-CHECK、docs/REVIEW、docs/VERIFIER-DESIGN、solution/README 的措辞：多数分支各破坏一项；`evade-9` 的单个回归突变体同时覆盖归还按钮与 `loading-state` 两项 | 文档与 `delivery.json` solution_text 逐处核对一致 |
 
 ## 5. 已知取舍与不确定性
 

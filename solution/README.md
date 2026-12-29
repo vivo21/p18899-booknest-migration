@@ -11,6 +11,7 @@ git apply solution\reference.patch
 | --- | --- | --- |
 | `reference.patch` | `solution-ref` | 参考实现：SQLAlchemy Core 查询 + `BEGIN IMMEDIATE` 写事务、迁移 CLI、借阅规则、乐观版本、服务端筛选分页 UI |
 | `alternate.patch` | `alt-ref` | 另一种正确实现：ORM Session + `joinedload` 查询、守卫式条件 UPDATE、仅用请求序号丢弃旧响应的前端 |
+| `alternate-url-defaults.patch` | `alt-url-defaults` | 第三种正确实现：与参考解相同，但 URL 同步始终写出默认值 `status=all&page=1`（验证“默认值可不写入”的另一种合规写法） |
 | `evade-1.patch` | `evade-1` | 迁移不做 upsert：第二次运行违反主键/唯一约束 |
 | `evade-2.patch` | `evade-2` | 借出时跳过读者可借上限校验 |
 | `evade-3.patch` | `evade-3` | 续借时跳过逾期拦截 |
@@ -23,7 +24,7 @@ git apply solution\reference.patch
 | `evade-10.patch` | `evade-10` | 前端不校验 URL 非法 status/page（不回退默认值） |
 | `evade-11.patch` | `evade-11` | 前端越界页未禁用上一页按钮 |
 
-补丁是完整的解题改动（与对应分支逐字节一致），不是最小差异片段。每个规避分支只改动一个目标点，其余逻辑与参考解一致。
+补丁是完整的解题改动（与对应分支逐字节一致），不是最小差异片段。多数规避分支只围绕一个目标点改写，其余逻辑与参考解一致；`evade-9` 的单个回归突变体同时移除归还按钮与 `loading-state` 两项 UI 能力（对应独立审查第 1 轮突变体）。
 
 验证任一分支：
 

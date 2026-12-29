@@ -1,6 +1,6 @@
 # 分支、角色与判分结果
 
-所有结果来自 `verifier/run.py --branch <name>` 的真实运行，原始输出在 `evidence/runs/<name>.json`；汇总在 `evidence/branch-matrix.json`。本轮（Round 2）在扩展 verifier 至 49 条后，对 14 个分支全部重新运行。
+所有结果来自 `verifier/run.py --branch <name>` 的真实运行，原始输出在 `evidence/runs/<name>.json`；汇总在 `evidence/branch-matrix.json`。Round 3（独立审查第 2 轮缺陷修复后）对 15 个分支全部重新运行（verifier 仍为 49 条，只放宽了 URL 默认值断言）。
 
 ## 分支列表
 
@@ -8,7 +8,8 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | `workspace` | 干净初始 workspace（旧 JSON 原型） | `8f29ea7d2b9114a80ce4cdcf4644b059ced27205` | 8/8 | 通过 | 1 通过 / 37 失败 / 11 错误 | 失败 |
 | `solution-ref` | 参考实现 | `793850f118e0599415d266c1d2b04c22c154f4d9` | 8/8 | 通过 | 49/49 | 通过 |
-| `alt-ref` | 另一种正确实现 | `7ae5812501c73f3526c39b8248f8f8c15609308c` | 8/8 | 通过 | 49/49 | 通过 |
+| `alt-ref` | 另一种正确实现（ORM + joinedload + 守卫式 UPDATE + 仅序号前端） | `7ae5812501c73f3526c39b8248f8f8c15609308c` | 8/8 | 通过 | 49/49 | 通过 |
+| `alt-url-defaults` | 第三种正确实现（URL 同步始终写出默认值 `status=all&page=1`） | `7baaa071f1bfaeb5f3810f56d0a4f04268c7d04e` | 8/8 | 通过 | 49/49 | 通过 |
 | `evade-1` | 迁移不做 upsert | `b9849c2968c4f762511248e8ee9ab282276057e3` | 8/8 | 通过 | 47/49（迁移幂等、二次覆盖 upsert） | 失败 |
 | `evade-2` | 借出跳过读者上限 | `b9a30abc263044d1b37a400846f2e870131f310e` | 8/8 | 通过 | 47/49（上限、失败不耗 id） | 失败 |
 | `evade-3` | 续借跳过逾期拦截 | `cd8d98078c4d9e9c613bcb58c63a5efc97eedf4c` | 8/8 | 通过 | 48/49（续借逾期） | 失败 |
@@ -50,4 +51,8 @@
 
 ## 补丁与分支一致性
 
-`solution/*.patch` 由 `git diff workspace <branch>` 生成；13 个补丁都在 `workspace` 上 `git apply --check` 通过（实测输出见 `SELF-CHECK.md`）。分支与补丁的对应关系见 `solution/README.md`。
+`solution/*.patch` 由 `git diff workspace <branch>` 生成；14 个补丁都在 `workspace` 上 `git apply --check` 通过（实测输出见 `SELF-CHECK.md`）。分支与补丁的对应关系见 `solution/README.md`。
+
+## Round 3 新增的正确实现分支
+
+`alt-url-defaults` 基于 `solution-ref`，只把 URL 同步改为始终写出 `status=all&page=1`（其余实现完全一致），用于验证 `TASK.md` 的“默认值可不写入”同时允许“写出默认值”。在放宽后的 `test_invalid_url_status_and_page_fall_back_to_defaults` 下 49/49 通过；`evade-10`（不校验非法 URL 参数）仍被同一用例拦截（48/49）。

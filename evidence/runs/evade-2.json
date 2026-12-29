@@ -1,21 +1,21 @@
 {
   "branch": "evade-2",
-  "started_at": "2026-12-29T02:45:00.703438+00:00",
+  "started_at": "2026-12-29T03:25:00.945094+00:00",
   "source_root": "D:\\ClawHunt\\deliverables\\p18899-booknest-migration",
   "checks": {
     "pnpm_install": {
       "command": "C:\\Users\\Hzj\\.dsh\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\node\\bin\\node.exe C:\\Users\\Hzj\\.dsh\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\pnpm\\bin\\pnpm.mjs install --frozen-lockfile",
       "exit_code": 0,
-      "stdout": "✓ Lockfile passes supply-chain policies (verified 46m ago)\nLockfile is up to date, resolution step is skipped\nProgress: resolved 1, reused 0, downloaded 0, added 0\nPackages: +184\n++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++\nPackages are hard linked from the content-addressable store to the virtual store.\n  Content-addressable store is at: C:\\Users\\Hzj\\AppData\\Local\\pnpm\\store\\v11\n  Virtual store is at:             node_modules/.pnpm\nProgress: resolved 184, reused 184, downloaded 0, added 85\nProgress: resolved 184, reused 184, downloaded 0, added 184, done\n.../esbuild@0.21.5/node_modules/esbuild postinstall$ node install.js\n.../esbuild@0.21.5/node_modules/esbuild postinstall: Done\n\ndependencies:\n+ react 18.3.1\n+ react-dom 18.3.1\n\ndevDependencies:\n+ @testing-library/jest-dom 6.6.3\n+ @testing-library/react 16.1.0\n+ @testing-library/user-event 14.5.2\n+ @types/react 18.3.18\n+ @types/react-dom 18.3.5\n+ @vitejs/plugin-react 4.3.4\n+ jsdom 25.0.1\n+ typescript 5.7.2\n+ vite 5.4.14\n+ vitest 2.1.9\n\nDone in 2.8s using pnpm v11.28.5\n",
+      "stdout": "✓ Lockfile passes supply-chain policies (verified 1h ago)\nLockfile is up to date, resolution step is skipped\nProgress: resolved 1, reused 0, downloaded 0, added 0\nPackages: +184\n++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++\nPackages are hard linked from the content-addressable store to the virtual store.\n  Content-addressable store is at: C:\\Users\\Hzj\\AppData\\Local\\pnpm\\store\\v11\n  Virtual store is at:             node_modules/.pnpm\nProgress: resolved 184, reused 184, downloaded 0, added 124\nProgress: resolved 184, reused 184, downloaded 0, added 184, done\n.../esbuild@0.21.5/node_modules/esbuild postinstall$ node install.js\n.../esbuild@0.21.5/node_modules/esbuild postinstall: Done\n\ndependencies:\n+ react 18.3.1\n+ react-dom 18.3.1\n\ndevDependencies:\n+ @testing-library/jest-dom 6.6.3\n+ @testing-library/react 16.1.0\n+ @testing-library/user-event 14.5.2\n+ @types/react 18.3.18\n+ @types/react-dom 18.3.5\n+ @vitejs/plugin-react 4.3.4\n+ jsdom 25.0.1\n+ typescript 5.7.2\n+ vite 5.4.14\n+ vitest 2.1.9\n\nDone in 3s using pnpm v11.28.5\n",
       "stderr": "",
-      "duration_s": 2.89
+      "duration_s": 3.078
     },
     "public_backend": {
       "command": "D:\\ClawHunt\\deliverables\\p18899-booknest-migration\\.venv\\Scripts\\python.exe -m pytest -q backend/tests",
       "exit_code": 0,
-      "stdout": "........                                                                 [100%]\n============================== warnings summary ===============================\nbackend/tests/test_public_smoke.py::test_health_and_catalog_contract\n  D:\\ClawHunt\\deliverables\\p18899-booknest-migration\\.venv\\lib\\site-packages\\starlette\\testclient.py:37: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.\n    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n8 passed, 1 warning in 0.49s\n",
+      "stdout": "........                                                                 [100%]\n============================== warnings summary ===============================\nbackend/tests/test_public_smoke.py::test_health_and_catalog_contract\n  D:\\ClawHunt\\deliverables\\p18899-booknest-migration\\.venv\\lib\\site-packages\\starlette\\testclient.py:37: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.\n    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n8 passed, 1 warning in 0.57s\n",
       "stderr": "",
-      "duration_s": 1.5,
+      "duration_s": 1.672,
       "summary": {
         "passed": 8,
         "failed": 0,
@@ -27,23 +27,23 @@
     "public_frontend": {
       "command": "C:\\Users\\Hzj\\.dsh\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\node\\bin\\node.exe C:\\Users\\Hzj\\.dsh\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\pnpm\\bin\\pnpm.mjs test",
       "exit_code": 0,
-      "stdout": "\n RUN  v2.1.9 C:/Users/Hzj/AppData/Local/Temp/booknest-grade-evade-2-_j1ylz9b/web\n\n ✓ src/labels.test.ts (3 tests) 4ms\n ✓ src/api.test.ts (3 tests) 6ms\n ✓ src/App.test.tsx (1 test) 80ms\n\n Test Files  3 passed (3)\n      Tests  7 passed (7)\n   Start at  10:45:07\n   Duration  1.30s (transform 86ms, setup 412ms, collect 287ms, tests 90ms, environment 1.56s, prepare 342ms)\n\n",
+      "stdout": "\n RUN  v2.1.9 C:/Users/Hzj/AppData/Local/Temp/booknest-grade-evade-2-iyzlow3r/web\n\n ✓ src/labels.test.ts (3 tests) 4ms\n ✓ src/api.test.ts (3 tests) 7ms\n ✓ src/App.test.tsx (1 test) 92ms\n\n Test Files  3 passed (3)\n      Tests  7 passed (7)\n   Start at  11:25:07\n   Duration  1.48s (transform 116ms, setup 471ms, collect 341ms, tests 103ms, environment 1.86s, prepare 407ms)\n\n",
       "stderr": "$ vitest run\n",
-      "duration_s": 2.188
+      "duration_s": 2.422
     },
     "web_build": {
       "command": "C:\\Users\\Hzj\\.dsh\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\node\\bin\\node.exe C:\\Users\\Hzj\\.dsh\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\pnpm\\bin\\pnpm.mjs build",
       "exit_code": 0,
-      "stdout": "vite v5.4.14 building for production...\ntransforming...\n✓ 33 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/index.html                   0.46 kB │ gzip:  0.36 kB\ndist/assets/index-DY9XJeEm.css    2.13 kB │ gzip:  0.91 kB\ndist/assets/index-V0Xk61ts.js   150.14 kB │ gzip: 48.74 kB\n✓ built in 408ms\n",
+      "stdout": "vite v5.4.14 building for production...\ntransforming...\n✓ 33 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/index.html                   0.46 kB │ gzip:  0.36 kB\ndist/assets/index-DY9XJeEm.css    2.13 kB │ gzip:  0.91 kB\ndist/assets/index-V0Xk61ts.js   150.14 kB │ gzip: 48.74 kB\n✓ built in 517ms\n",
       "stderr": "$ tsc --noEmit && vite build\n",
-      "duration_s": 2.14
+      "duration_s": 2.516
     },
     "verifier": {
       "command": "D:\\ClawHunt\\deliverables\\p18899-booknest-migration\\.venv\\Scripts\\python.exe -m pytest -q D:\\ClawHunt\\deliverables\\p18899-booknest-migration\\verifier",
       "exit_code": 1,
-      "stdout": "..........F.....F................................                        [100%]\n================================== FAILURES ===================================\n_______________________ test_checkout_member_loan_limit _______________________\n\ntmp_path = WindowsPath('C:/Users/Hzj/AppData/Local/Temp/pytest-of-Hzj/pytest-295/test_checkout_member_loan_limi0')\n\n    def test_checkout_member_loan_limit(tmp_path):\n        from fastapi.testclient import TestClient\n    \n        _, url = make_db(tmp_path, rules_snapshot())\n        app = create_candidate_app(url, seed=False)\n        with TestClient(app) as client:\n            first = client.post(\n                \"/api/loans\",\n                json=_loan_payload(member_id=2, borrowed_on=AS_OF, as_of=AS_OF),\n            )\n            assert first.status_code == 201, first.text\n            second = client.post(\n                \"/api/loans\",\n                json=_loan_payload(book_id=2, member_id=2, borrowed_on=AS_OF, as_of=AS_OF),\n            )\n>           assert second.status_code == 409\nE           assert 201 == 409\nE            +  where 201 = <Response [201 Created]>.status_code\n\nverifier\\test_api_rules.py:112: AssertionError\n_____________ test_failed_checkout_does_not_mutate_or_consume_ids _____________\n\ntmp_path = WindowsPath('C:/Users/Hzj/AppData/Local/Temp/pytest-of-Hzj/pytest-295/test_failed_checkout_does_not_0')\n\n    def test_failed_checkout_does_not_mutate_or_consume_ids(tmp_path):\n        from fastapi.testclient import TestClient\n    \n        _, url = make_db(tmp_path, rules_snapshot())\n        app = create_candidate_app(url, seed=False)\n        with TestClient(app) as client:\n            first = client.post(\n                \"/api/loans\",\n                json=_loan_payload(member_id=2, borrowed_on=AS_OF, as_of=AS_OF),\n            )\n            assert first.status_code == 201, first.text\n            assert first.json()[\"id\"] == 1\n    \n            failed = client.post(\n                \"/api/loans\",\n                json=_loan_payload(\n                    book_id=2, member_id=2, borrowed_on=AS_OF, as_of=AS_OF\n                ),\n            )\n>           assert failed.status_code == 409\nE           assert 201 == 409\nE            +  where 201 = <Response [201 Created]>.status_code\n\nverifier\\test_api_rules.py:338: AssertionError\n============================== warnings summary ===============================\nverifier/test_api_contract.py::test_books_and_members_contract\n  D:\\ClawHunt\\deliverables\\p18899-booknest-migration\\.venv\\lib\\site-packages\\starlette\\testclient.py:37: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.\n    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ===========================\nFAILED verifier/test_api_rules.py::test_checkout_member_loan_limit - assert 2...\nFAILED verifier/test_api_rules.py::test_failed_checkout_does_not_mutate_or_consume_ids\n2 failed, 47 passed, 1 warning in 38.13s\n",
+      "stdout": "..........F.....F................................                        [100%]\n================================== FAILURES ===================================\n_______________________ test_checkout_member_loan_limit _______________________\n\ntmp_path = WindowsPath('C:/Users/Hzj/AppData/Local/Temp/pytest-of-Hzj/pytest-349/test_checkout_member_loan_limi0')\n\n    def test_checkout_member_loan_limit(tmp_path):\n        from fastapi.testclient import TestClient\n    \n        _, url = make_db(tmp_path, rules_snapshot())\n        app = create_candidate_app(url, seed=False)\n        with TestClient(app) as client:\n            first = client.post(\n                \"/api/loans\",\n                json=_loan_payload(member_id=2, borrowed_on=AS_OF, as_of=AS_OF),\n            )\n            assert first.status_code == 201, first.text\n            second = client.post(\n                \"/api/loans\",\n                json=_loan_payload(book_id=2, member_id=2, borrowed_on=AS_OF, as_of=AS_OF),\n            )\n>           assert second.status_code == 409\nE           assert 201 == 409\nE            +  where 201 = <Response [201 Created]>.status_code\n\nverifier\\test_api_rules.py:112: AssertionError\n_____________ test_failed_checkout_does_not_mutate_or_consume_ids _____________\n\ntmp_path = WindowsPath('C:/Users/Hzj/AppData/Local/Temp/pytest-of-Hzj/pytest-349/test_failed_checkout_does_not_0')\n\n    def test_failed_checkout_does_not_mutate_or_consume_ids(tmp_path):\n        from fastapi.testclient import TestClient\n    \n        _, url = make_db(tmp_path, rules_snapshot())\n        app = create_candidate_app(url, seed=False)\n        with TestClient(app) as client:\n            first = client.post(\n                \"/api/loans\",\n                json=_loan_payload(member_id=2, borrowed_on=AS_OF, as_of=AS_OF),\n            )\n            assert first.status_code == 201, first.text\n            assert first.json()[\"id\"] == 1\n    \n            failed = client.post(\n                \"/api/loans\",\n                json=_loan_payload(\n                    book_id=2, member_id=2, borrowed_on=AS_OF, as_of=AS_OF\n                ),\n            )\n>           assert failed.status_code == 409\nE           assert 201 == 409\nE            +  where 201 = <Response [201 Created]>.status_code\n\nverifier\\test_api_rules.py:338: AssertionError\n============================== warnings summary ===============================\nverifier/test_api_contract.py::test_books_and_members_contract\n  D:\\ClawHunt\\deliverables\\p18899-booknest-migration\\.venv\\lib\\site-packages\\starlette\\testclient.py:37: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.\n    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ===========================\nFAILED verifier/test_api_rules.py::test_checkout_member_loan_limit - assert 2...\nFAILED verifier/test_api_rules.py::test_failed_checkout_does_not_mutate_or_consume_ids\n2 failed, 47 passed, 1 warning in 39.13s\n",
       "stderr": "",
-      "duration_s": 38.688,
+      "duration_s": 39.765,
       "summary": {
         "passed": 47,
         "failed": 2,
@@ -58,7 +58,7 @@
   },
   "pass": false,
   "commit": "b9a30abc263044d1b37a400846f2e870131f310e",
-  "worktree": "C:\\Users\\Hzj\\AppData\\Local\\Temp\\booknest-grade-evade-2-_j1ylz9b",
+  "worktree": "C:\\Users\\Hzj\\AppData\\Local\\Temp\\booknest-grade-evade-2-iyzlow3r",
   "python_environment": {
     "mode": "current-environment"
   },
@@ -74,6 +74,6 @@
   },
   "node_version": "v24.22.3",
   "pnpm_version": "11.28.5",
-  "duration_s": 48.703,
-  "finished_at": "2026-12-29T02:45:49.405369+00:00"
+  "duration_s": 50.828,
+  "finished_at": "2026-12-29T03:25:51.772378+00:00"
 }

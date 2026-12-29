@@ -1,21 +1,21 @@
 {
   "branch": "alt-ref",
-  "started_at": "2026-12-29T02:43:18.675427+00:00",
+  "started_at": "2026-12-29T03:21:51.539582+00:00",
   "source_root": "D:\\ClawHunt\\deliverables\\p18899-booknest-migration",
   "checks": {
     "pnpm_install": {
       "command": "C:\\Users\\Hzj\\.dsh\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\node\\bin\\node.exe C:\\Users\\Hzj\\.dsh\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\pnpm\\bin\\pnpm.mjs install --frozen-lockfile",
       "exit_code": 0,
-      "stdout": "✓ Lockfile passes supply-chain policies (verified 44m ago)\nLockfile is up to date, resolution step is skipped\nProgress: resolved 1, reused 0, downloaded 0, added 0\nPackages: +184\n++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++\nPackages are hard linked from the content-addressable store to the virtual store.\n  Content-addressable store is at: C:\\Users\\Hzj\\AppData\\Local\\pnpm\\store\\v11\n  Virtual store is at:             node_modules/.pnpm\nProgress: resolved 184, reused 184, downloaded 0, added 75\nProgress: resolved 184, reused 184, downloaded 0, added 184, done\n.../esbuild@0.21.5/node_modules/esbuild postinstall$ node install.js\n.../esbuild@0.21.5/node_modules/esbuild postinstall: Done\n\ndependencies:\n+ react 18.3.1\n+ react-dom 18.3.1\n\ndevDependencies:\n+ @testing-library/jest-dom 6.6.3\n+ @testing-library/react 16.1.0\n+ @testing-library/user-event 14.5.2\n+ @types/react 18.3.18\n+ @types/react-dom 18.3.5\n+ @vitejs/plugin-react 4.3.4\n+ jsdom 25.0.1\n+ typescript 5.7.2\n+ vite 5.4.14\n+ vitest 2.1.9\n\nDone in 2.9s using pnpm v11.28.5\n",
+      "stdout": "✓ Lockfile passes supply-chain policies (verified 1h ago)\nLockfile is up to date, resolution step is skipped\nProgress: resolved 1, reused 0, downloaded 0, added 0\nPackages: +184\n++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++\nPackages are hard linked from the content-addressable store to the virtual store.\n  Content-addressable store is at: C:\\Users\\Hzj\\AppData\\Local\\pnpm\\store\\v11\n  Virtual store is at:             node_modules/.pnpm\nProgress: resolved 184, reused 184, downloaded 0, added 105\nProgress: resolved 184, reused 184, downloaded 0, added 183\nProgress: resolved 184, reused 184, downloaded 0, added 184, done\n.../esbuild@0.21.5/node_modules/esbuild postinstall$ node install.js\n.../esbuild@0.21.5/node_modules/esbuild postinstall: Done\n\ndependencies:\n+ react 18.3.1\n+ react-dom 18.3.1\n\ndevDependencies:\n+ @testing-library/jest-dom 6.6.3\n+ @testing-library/react 16.1.0\n+ @testing-library/user-event 14.5.2\n+ @types/react 18.3.18\n+ @types/react-dom 18.3.5\n+ @vitejs/plugin-react 4.3.4\n+ jsdom 25.0.1\n+ typescript 5.7.2\n+ vite 5.4.14\n+ vitest 2.1.9\n\nDone in 3.3s using pnpm v11.28.5\n",
       "stderr": "",
-      "duration_s": 3.016
+      "duration_s": 3.438
     },
     "public_backend": {
       "command": "D:\\ClawHunt\\deliverables\\p18899-booknest-migration\\.venv\\Scripts\\python.exe -m pytest -q backend/tests",
       "exit_code": 0,
-      "stdout": "........                                                                 [100%]\n============================== warnings summary ===============================\nbackend/tests/test_public_smoke.py::test_health_and_catalog_contract\n  D:\\ClawHunt\\deliverables\\p18899-booknest-migration\\.venv\\lib\\site-packages\\starlette\\testclient.py:37: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.\n    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n8 passed, 1 warning in 0.50s\n",
+      "stdout": "........                                                                 [100%]\n============================== warnings summary ===============================\nbackend/tests/test_public_smoke.py::test_health_and_catalog_contract\n  D:\\ClawHunt\\deliverables\\p18899-booknest-migration\\.venv\\lib\\site-packages\\starlette\\testclient.py:37: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.\n    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n8 passed, 1 warning in 0.61s\n",
       "stderr": "",
-      "duration_s": 1.515,
+      "duration_s": 1.937,
       "summary": {
         "passed": 8,
         "failed": 0,
@@ -27,23 +27,23 @@
     "public_frontend": {
       "command": "C:\\Users\\Hzj\\.dsh\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\node\\bin\\node.exe C:\\Users\\Hzj\\.dsh\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\pnpm\\bin\\pnpm.mjs test",
       "exit_code": 0,
-      "stdout": "\n RUN  v2.1.9 C:/Users/Hzj/AppData/Local/Temp/booknest-grade-alt-ref-pube539f/web\n\n ✓ src/labels.test.ts (3 tests) 3ms\n ✓ src/api.test.ts (3 tests) 6ms\n ✓ src/App.test.tsx (1 test) 79ms\n\n Test Files  3 passed (3)\n      Tests  7 passed (7)\n   Start at  10:43:25\n   Duration  1.31s (transform 93ms, setup 435ms, collect 282ms, tests 88ms, environment 1.60s, prepare 353ms)\n\n",
+      "stdout": "\n RUN  v2.1.9 C:/Users/Hzj/AppData/Local/Temp/booknest-grade-alt-ref-nr89d3fe/web\n\n ✓ src/labels.test.ts (3 tests) 5ms\n ✓ src/api.test.ts (3 tests) 6ms\n ✓ src/App.test.tsx (1 test) 89ms\n\n Test Files  3 passed (3)\n      Tests  7 passed (7)\n   Start at  11:21:59\n   Duration  1.51s (transform 142ms, setup 484ms, collect 371ms, tests 101ms, environment 1.86s, prepare 442ms)\n\n",
       "stderr": "$ vitest run\n",
-      "duration_s": 2.204
+      "duration_s": 2.61
     },
     "web_build": {
       "command": "C:\\Users\\Hzj\\.dsh\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\node\\bin\\node.exe C:\\Users\\Hzj\\.dsh\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\pnpm\\bin\\pnpm.mjs build",
       "exit_code": 0,
-      "stdout": "vite v5.4.14 building for production...\ntransforming...\n✓ 33 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/index.html                   0.46 kB │ gzip:  0.36 kB\ndist/assets/index-DY9XJeEm.css    2.13 kB │ gzip:  0.91 kB\ndist/assets/index-813aIVy8.js   149.98 kB │ gzip: 48.67 kB\n✓ built in 411ms\n",
+      "stdout": "vite v5.4.14 building for production...\ntransforming...\n✓ 33 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/index.html                   0.46 kB │ gzip:  0.36 kB\ndist/assets/index-DY9XJeEm.css    2.13 kB │ gzip:  0.91 kB\ndist/assets/index-813aIVy8.js   149.98 kB │ gzip: 48.67 kB\n✓ built in 497ms\n",
       "stderr": "$ tsc --noEmit && vite build\n",
-      "duration_s": 2.187
+      "duration_s": 2.5
     },
     "verifier": {
       "command": "D:\\ClawHunt\\deliverables\\p18899-booknest-migration\\.venv\\Scripts\\python.exe -m pytest -q D:\\ClawHunt\\deliverables\\p18899-booknest-migration\\verifier",
       "exit_code": 0,
-      "stdout": ".................................................                        [100%]\n============================== warnings summary ===============================\nverifier/test_api_contract.py::test_books_and_members_contract\n  D:\\ClawHunt\\deliverables\\p18899-booknest-migration\\.venv\\lib\\site-packages\\starlette\\testclient.py:37: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.\n    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n49 passed, 1 warning in 37.75s\n",
+      "stdout": ".................................................                        [100%]\n============================== warnings summary ===============================\nverifier/test_api_contract.py::test_books_and_members_contract\n  D:\\ClawHunt\\deliverables\\p18899-booknest-migration\\.venv\\lib\\site-packages\\starlette\\testclient.py:37: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.\n    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n49 passed, 1 warning in 43.62s\n",
       "stderr": "",
-      "duration_s": 38.328,
+      "duration_s": 44.25,
       "summary": {
         "passed": 49,
         "failed": 0,
@@ -55,7 +55,7 @@
   },
   "pass": true,
   "commit": "7ae5812501c73f3526c39b8248f8f8c15609308c",
-  "worktree": "C:\\Users\\Hzj\\AppData\\Local\\Temp\\booknest-grade-alt-ref-pube539f",
+  "worktree": "C:\\Users\\Hzj\\AppData\\Local\\Temp\\booknest-grade-alt-ref-nr89d3fe",
   "python_environment": {
     "mode": "current-environment"
   },
@@ -71,6 +71,6 @@
   },
   "node_version": "v24.22.3",
   "pnpm_version": "11.28.5",
-  "duration_s": 48.594,
-  "finished_at": "2026-12-29T02:44:07.278471+00:00"
+  "duration_s": 56.344,
+  "finished_at": "2026-12-29T03:22:47.887836+00:00"
 }

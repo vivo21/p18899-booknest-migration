@@ -1,7 +1,7 @@
 # p18899 · BookNest 社区图书借阅台重构迁移题包
 
 > 公开仓库默认分支 `review-p18899` 是完整审查包：题面 + 旧原型基线 + 独立 verifier + 参考/替代/规避补丁 + 证据。
-> 做题用的干净初始工作区是 `workspace` 分支；`solution-ref`、`alt-ref`、`evade-1` 至 `evade-11` 分支各自独立。
+> 做题用的干净初始工作区是 `workspace` 分支；`solution-ref`、`alt-ref`、`alt-url-defaults`、`evade-1` 至 `evade-11` 分支各自独立。
 > 本地 `main` 保存基线，冻结期间不推送；待独立审查放行后由工作台发布。
 
 本单要求交付一道完整的「FastAPI + React·重构迁移」题：任务说明、初始 workspace、参考解、verifier、来源与授权齐全；环境能独立启动并稳定复现；不完整实现与规避测试不通过，不同正确实现均通过。
@@ -33,11 +33,12 @@
 | 干净初始 workspace | `workspace` 分支（8 条公开后端测试、7 条前端测试、虚构演示数据） |
 | 参考实现 | `solution-ref` 分支；补丁 [`solution/reference.patch`](solution/reference.patch) |
 | 另一种正确实现 | `alt-ref` 分支；补丁 [`solution/alternate.patch`](solution/alternate.patch) |
+| 第三种正确实现 | `alt-url-defaults` 分支（URL 同步始终写出默认值 `status=all&page=1`，验证默认值写不写都合规）；补丁 [`solution/alternate-url-defaults.patch`](solution/alternate-url-defaults.patch) |
 | 11 个规避/不完整实现 | `evade-1` 至 `evade-11` 分支；补丁 `solution/evade-*.patch` |
 | 独立 verifier | [`verifier/`](verifier/)：49 条测试 + `run.py` + `capture_evidence.py` + `validate_evidence.py` + `measure_query_budget.py` |
 | verifier 设计 / AC 映射 | [`docs/VERIFIER-DESIGN.md`](docs/VERIFIER-DESIGN.md)、[`docs/AC-MAPPING.md`](docs/AC-MAPPING.md) |
 | 分支与结果 | [`docs/BRANCHES.md`](docs/BRANCHES.md)、[`evidence/branch-matrix.json`](evidence/branch-matrix.json) |
-| 原始运行记录 | [`evidence/runs/`](evidence/runs/)（14 份 JSON，含完整 stdout/stderr/退出码/耗时/版本） |
+| 原始运行记录 | [`evidence/runs/`](evidence/runs/)（15 份 JSON，含完整 stdout/stderr/退出码/耗时/版本） |
 | 版本环境 | [`evidence/environment.json`](evidence/environment.json) |
 | 页面截图与 DOM 断言 | [`evidence/screenshots/`](evidence/screenshots/)（10 张，1440×900，SHA-256 互异） |
 | 内部复核记录 | [`docs/REVIEW.md`](docs/REVIEW.md)（待独立审查） |
@@ -51,6 +52,7 @@
 | `workspace` | 干净初始 workspace（旧 JSON 原型） | `8f29ea7d2b9114a80ce4cdcf4644b059ced27205` |
 | `solution-ref` | 参考实现（Core 查询 + BEGIN IMMEDIATE + 取消/序号双保险前端） | `793850f118e0599415d266c1d2b04c22c154f4d9` |
 | `alt-ref` | 另一种正确实现（ORM + joinedload + 守卫式 UPDATE + 仅序号前端） | `7ae5812501c73f3526c39b8248f8f8c15609308c` |
+| `alt-url-defaults` | 第三种正确实现：URL 同步始终写出默认值 `status=all&page=1` | `7baaa071f1bfaeb5f3810f56d0a4f04268c7d04e` |
 | `evade-1` | 迁移不做 upsert，第二次运行冲突 | `b9849c2968c4f762511248e8ee9ab282276057e3` |
 | `evade-2` | 借出跳过读者上限 | `b9a30abc263044d1b37a400846f2e870131f310e` |
 | `evade-3` | 续借跳过逾期拦截 | `cd8d98078c4d9e9c613bcb58c63a5efc97eedf4c` |
@@ -64,7 +66,7 @@
 | `evade-11` | 越界页未禁用上一页 | `baa2dee1e65f4e2a8abee0d90043dcb4ce163c9f` |
 | `review-p18899` | 审查包（默认分支：题面 + verifier + 补丁 + 证据） | 本分支最新提交，见 `git rev-parse review-p18899` |
 
-参考解/替代解/规避解都基于 `workspace`，只修改 `backend/booknest/` 与 `web/src/`；`TASK.md`、`README.md`、公开测试、演示数据与 `labels.ts` 既有文案保持不变。`solution/` 下 13 个补丁均已对 `workspace` 执行 `git apply --check` 通过。
+参考解/替代解/规避解都基于 `workspace`，只修改 `backend/booknest/` 与 `web/src/`；`TASK.md`、`README.md`、公开测试、演示数据与 `labels.ts` 既有文案保持不变。`solution/` 下 14 个补丁均已对 `workspace` 执行 `git apply --check` 通过。
 
 ## 四、验证结果
 
@@ -81,6 +83,7 @@
 | `workspace` | 8/8 | 通过 | 成功 | 1 通过 / 37 失败 / 11 错误 | 基线应失败 |
 | `solution-ref` | 8/8 | 通过 | 成功 | **49/49** | 通过 |
 | `alt-ref` | 8/8 | 通过 | 成功 | **49/49** | 通过 |
+| `alt-url-defaults` | 8/8 | 通过 | 成功 | **49/49** | 通过（URL 写出默认值也合规） |
 | `evade-1` | 8/8 | 通过 | 成功 | 47/49 | 仅拦截迁移幂等与二次覆盖两条 |
 | `evade-2` | 8/8 | 通过 | 成功 | 47/49 | 仅拦截读者上限与失败不耗 id 两条 |
 | `evade-3` | 8/8 | 通过 | 成功 | 48/49 | 仅拦截续借逾期用例 |
@@ -144,7 +147,7 @@ git switch -c my-booknest-fix workspace
 git apply solution\reference.patch
 ```
 
-`solution/` 中的 13 个补丁均已对 `workspace` 执行 `git apply --check` 通过。
+`solution/` 中的 14 个补丁均已对 `workspace` 执行 `git apply --check` 通过。
 
 ### 4. 重出截图
 
@@ -163,7 +166,7 @@ python verifier\capture_evidence.py --worktree ..\booknest-ref --output evidence
 python verifier\validate_evidence.py
 ```
 
-该脚本核对：各分支 SHA 与 README/运行 JSON 一致、14 个分支的 verifier 计数与失败清单、verifier 源码测试函数数/矩阵/运行总数一致、10 张截图的哈希/尺寸/断言、依赖清单数量与环境版本一致、README 含各分支完整 commit、README 中的测试数量/依赖数量/环境版本号与源码及清单一致。
+该脚本核对：各分支 SHA 与 README/运行 JSON 一致、15 个分支的 verifier 计数与失败清单、verifier 源码测试函数数/矩阵/运行总数一致、10 张截图的哈希/尺寸/断言、依赖清单数量与环境版本一致、README 含各分支完整 commit、README 中的测试数量/依赖数量/环境版本号与源码及清单一致。
 
 ## 六、来源与许可
 
@@ -189,3 +192,10 @@ python verifier\validate_evidence.py
 | 自述超出已验证事实：UI 测试未覆盖 loading 态；validate_evidence 未核对 README 数量/版本 | 已用真实断言补上 loading 态；扩展 `validate_evidence.py`：核对 verifier 源码测试函数数 == 矩阵 `verifier_tests` == 每个分支运行总数，核对 README 的测试数量、依赖数量、环境版本号与源码/清单一致；SELF-CHECK 与 REVIEW 措辞与脚本行为对齐 | `python verifier\validate_evidence.py` exit 0（输出见 `SELF-CHECK.md`） |
 
 另外响应审查补充观察，新增 5 条后端边界测试：`test_q_boundary_80_and_81_and_whitespace`（q 80/81/空白）、`test_migration_money_formats_extended`（`$5,800`/`¥1,234`/`58.1`/`58.00`）、`test_migration_second_run_overwrites_fields_and_continues_ids`（二次覆盖 upsert 与 id 跳号续号）、`test_checkout_validation_priority`（book→member→copy→overdue→limit）、`test_return_defaults_to_as_of_and_borrowed_on_boundary`（归还缺省 as_of 与 borrowed_on 边界）。
+
+## 九、独立审查第 2 轮缺陷处置（Round 3）
+
+| 审查发现 | 修改 | 回归证据 |
+| --- | --- | --- |
+| URL 非法参数回退测试要求默认参数必须从 URL 消失，超出 `TASK.md` 的“默认值可不写入”，拒绝只写出默认值的合规实现 | `verifier/test_ui_e2e.py` 的 `test_invalid_url_status_and_page_fall_back_to_defaults` 改为接受缺省或默认值：`status` 允许 `null` 或 `all`，`page` 允许 `null` 或 `1`，并断言非法值 `bogus`/`0`/`abc` 不再残留；新增第三种正确实现分支 `alt-url-defaults`（URL 同步始终写出 `status=all&page=1`），证明默认值写与不写都通过 | `evidence/runs/`：`alt-url-defaults` 49/49、`solution-ref` 49/49、`alt-ref` 49/49；`evade-10` 仍 48/49，唯一失败该 URL 回退用例 |
+| “每个规避分支只破坏一项要求”与 `evade-9` 同时删除归还按钮并隐藏 loading-state 的事实矛盾 | 统一交付正文、README、SELF-CHECK、docs 的措辞：多数分支各破坏一项，`evade-9` 的单个回归突变体同时覆盖归还按钮与 loading-state 两项 | 文档与 `delivery.json` 的 solution_text 全文一致 |

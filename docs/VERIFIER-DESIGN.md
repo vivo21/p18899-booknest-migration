@@ -76,7 +76,7 @@ fixture 由 `e2e_snapshot(today)` 生成（日期相对 UTC 当天）：9 条同
 | `test_empty_state_for_no_results` | 无结果时 `empty-state`“暂无借阅记录”、0 行、汇总归零 |
 | `test_load_error_state_and_retry` | 拦截 `/api/loans` 返回 500 → `error-state` 文案与 `retry-button`；取消拦截点击重试后恢复列表 |
 | `test_loading_state_visible_while_request_pending` | 网络代理扣住搜索请求期间 `loading-state` 可见且含“加载中”；放行后恢复 1 行且 loading-state 消失 |
-| `test_invalid_url_status_and_page_fall_back_to_defaults` | 加载 `?status=bogus&page=0` 与 `?page=abc`：下拉回退 `all`、页码回退 1（“第 1 / 2 页”）、上一页禁用、URL 清除非法参数 |
+| `test_invalid_url_status_and_page_fall_back_to_defaults` | 加载 `?status=bogus&page=0` 与 `?page=abc`：下拉回退 `all`、页码回退 1（“第 1 / 2 页”）、上一页禁用；URL 允许省略默认值或写出默认值（`status` 为 null 或 `all`，`page` 为 null 或 `1`），但非法值 `bogus`/`0`/`abc` 不得残留 |
 | `test_out_of_range_page_and_zero_total_disable_pagination` | `?page=9`：items 为空、empty-state 可见、pagination-summary 含“共 14 条”与“/ 2 页”、上一页/下一页均禁用；无匹配 q（total=0）：summary 含“共 0 条”与“/ 0 页”、两按钮均禁用 |
 
 ### test_startup.py（4）
@@ -86,8 +86,8 @@ uvicorn 工厂启动（空库）、`BOOKNEST_SEED=1` 演示数据（10 书/13 �
 ## 三、测试有效性（反向验证）
 
 - 基线 `workspace`（旧 JSON 原型）通过公开 8 条但仍然被 verifier 拦截（1 通过 / 37 失败 / 11 错误）：迁移/约束/规则/版本/并发/预算/UI 均失败，证明公开测试不覆盖目标能力。
-- 11 个规避分支各只破坏一项要求（见 `docs/BRANCHES.md` 与 `evidence/branch-matrix.json`）：迁移不幂等、缺读者上限、逾期可续借、忽略版本、写事务不串行化、N+1 查询、旧响应覆盖新结果、翻页清空筛选、删除归还按钮并隐藏 loading-state、不校验 URL 非法 status/page、越界页未禁用上一页；每个分支的实际失败测试清单与设计目标一致。
-- 参考实现与替代实现（ORM + `joinedload` 查询、守卫式条件 UPDATE、仅请求序号丢弃旧响应的前端）都通过 49/49，证明测试没有绑定单一实现细节。
+- 11 个规避分支多数各破坏一项要求；`evade-9` 的单个回归突变体同时覆盖归还按钮与 loading-state 两项（见 `docs/BRANCHES.md` 与 `evidence/branch-matrix.json`）：迁移不幂等、缺读者上限、逾期可续借、忽略版本、写事务不串行化、N+1 查询、旧响应覆盖新结果、翻页清空筛选、删除归还按钮并隐藏 loading-state、不校验 URL 非法 status/page、越界页未禁用上一页；每个分支的实际失败测试清单与设计目标一致。
+- 三种正确实现都通过 49/49：参考实现（Core 查询 + `BEGIN IMMEDIATE` + 取消/序号双保险前端）、替代实现（ORM + `joinedload` 查询、守卫式条件 UPDATE、仅请求序号丢弃旧响应的前端）、`alt-url-defaults`（URL 同步始终写出 `status=all&page=1` 默认值）。无论 URL 省略默认值还是写出默认值，都符合 `TASK.md` 并被接受，证明测试没有绑定单一实现细节。
 - 独立审查第 1 轮的突变体（删除 `action-return`、关闭 `loading-state`）已固化为 `evade-9`，被 `test_loading_state_visible_while_request_pending` 与 `test_return_success_updates_row_and_shows_toast` 两条用例拦截。
 
 ## 四、人工核对的字面期望值

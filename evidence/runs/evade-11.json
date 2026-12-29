@@ -1,21 +1,21 @@
 {
   "branch": "evade-11",
-  "started_at": "2026-12-29T02:53:39.729540+00:00",
+  "started_at": "2026-12-29T03:34:14.596789+00:00",
   "source_root": "D:\\ClawHunt\\deliverables\\p18899-booknest-migration",
   "checks": {
     "pnpm_install": {
       "command": "C:\\Users\\Hzj\\.dsh\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\node\\bin\\node.exe C:\\Users\\Hzj\\.dsh\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\pnpm\\bin\\pnpm.mjs install --frozen-lockfile",
       "exit_code": 0,
-      "stdout": "✓ Lockfile passes supply-chain policies (verified 55m ago)\nLockfile is up to date, resolution step is skipped\nProgress: resolved 1, reused 0, downloaded 0, added 0\nPackages: +184\n++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++\nPackages are hard linked from the content-addressable store to the virtual store.\n  Content-addressable store is at: C:\\Users\\Hzj\\AppData\\Local\\pnpm\\store\\v11\n  Virtual store is at:             node_modules/.pnpm\nProgress: resolved 184, reused 184, downloaded 0, added 49\nProgress: resolved 184, reused 184, downloaded 0, added 183\nProgress: resolved 184, reused 184, downloaded 0, added 184, done\n.../esbuild@0.21.5/node_modules/esbuild postinstall$ node install.js\n.../esbuild@0.21.5/node_modules/esbuild postinstall: Done\n\ndependencies:\n+ react 18.3.1\n+ react-dom 18.3.1\n\ndevDependencies:\n+ @testing-library/jest-dom 6.6.3\n+ @testing-library/react 16.1.0\n+ @testing-library/user-event 14.5.2\n+ @types/react 18.3.18\n+ @types/react-dom 18.3.5\n+ @vitejs/plugin-react 4.3.4\n+ jsdom 25.0.1\n+ typescript 5.7.2\n+ vite 5.4.14\n+ vitest 2.1.9\n\nDone in 3.2s using pnpm v11.28.5\n",
+      "stdout": "✓ Lockfile passes supply-chain policies (verified 1h ago)\nLockfile is up to date, resolution step is skipped\nProgress: resolved 1, reused 0, downloaded 0, added 0\nPackages: +184\n++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++\nPackages are hard linked from the content-addressable store to the virtual store.\n  Content-addressable store is at: C:\\Users\\Hzj\\AppData\\Local\\pnpm\\store\\v11\n  Virtual store is at:             node_modules/.pnpm\nProgress: resolved 184, reused 184, downloaded 0, added 69\nProgress: resolved 184, reused 184, downloaded 0, added 184, done\n.../esbuild@0.21.5/node_modules/esbuild postinstall$ node install.js\n.../esbuild@0.21.5/node_modules/esbuild postinstall: Done\n\ndependencies:\n+ react 18.3.1\n+ react-dom 18.3.1\n\ndevDependencies:\n+ @testing-library/jest-dom 6.6.3\n+ @testing-library/react 16.1.0\n+ @testing-library/user-event 14.5.2\n+ @types/react 18.3.18\n+ @types/react-dom 18.3.5\n+ @vitejs/plugin-react 4.3.4\n+ jsdom 25.0.1\n+ typescript 5.7.2\n+ vite 5.4.14\n+ vitest 2.1.9\n\nDone in 3s using pnpm v11.28.5\n",
       "stderr": "",
-      "duration_s": 3.297
+      "duration_s": 3.109
     },
     "public_backend": {
       "command": "D:\\ClawHunt\\deliverables\\p18899-booknest-migration\\.venv\\Scripts\\python.exe -m pytest -q backend/tests",
       "exit_code": 0,
-      "stdout": "........                                                                 [100%]\n============================== warnings summary ===============================\nbackend/tests/test_public_smoke.py::test_health_and_catalog_contract\n  D:\\ClawHunt\\deliverables\\p18899-booknest-migration\\.venv\\lib\\site-packages\\starlette\\testclient.py:37: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.\n    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n8 passed, 1 warning in 0.63s\n",
+      "stdout": "........                                                                 [100%]\n============================== warnings summary ===============================\nbackend/tests/test_public_smoke.py::test_health_and_catalog_contract\n  D:\\ClawHunt\\deliverables\\p18899-booknest-migration\\.venv\\lib\\site-packages\\starlette\\testclient.py:37: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.\n    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n8 passed, 1 warning in 0.52s\n",
       "stderr": "",
-      "duration_s": 1.906,
+      "duration_s": 1.735,
       "summary": {
         "passed": 8,
         "failed": 0,
@@ -27,23 +27,23 @@
     "public_frontend": {
       "command": "C:\\Users\\Hzj\\.dsh\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\node\\bin\\node.exe C:\\Users\\Hzj\\.dsh\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\pnpm\\bin\\pnpm.mjs test",
       "exit_code": 0,
-      "stdout": "\n RUN  v2.1.9 C:/Users/Hzj/AppData/Local/Temp/booknest-grade-evade-11-ekvvvdiv/web\n\n ✓ src/api.test.ts (3 tests) 6ms\n ✓ src/labels.test.ts (3 tests) 4ms\n ✓ src/App.test.tsx (1 test) 95ms\n\n Test Files  3 passed (3)\n      Tests  7 passed (7)\n   Start at  10:53:47\n   Duration  1.49s (transform 114ms, setup 430ms, collect 331ms, tests 105ms, environment 1.91s, prepare 396ms)\n\n",
+      "stdout": "\n RUN  v2.1.9 C:/Users/Hzj/AppData/Local/Temp/booknest-grade-evade-11-q3ljg48d/web\n\n ✓ src/labels.test.ts (3 tests) 4ms\n ✓ src/api.test.ts (3 tests) 6ms\n ✓ src/App.test.tsx (1 test) 94ms\n\n Test Files  3 passed (3)\n      Tests  7 passed (7)\n   Start at  11:34:21\n   Duration  1.47s (transform 107ms, setup 441ms, collect 337ms, tests 104ms, environment 1.63s, prepare 540ms)\n\n",
       "stderr": "$ vitest run\n",
-      "duration_s": 2.578
+      "duration_s": 2.469
     },
     "web_build": {
       "command": "C:\\Users\\Hzj\\.dsh\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\node\\bin\\node.exe C:\\Users\\Hzj\\.dsh\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\pnpm\\bin\\pnpm.mjs build",
       "exit_code": 0,
-      "stdout": "vite v5.4.14 building for production...\ntransforming...\n✓ 33 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/index.html                   0.46 kB │ gzip:  0.36 kB\ndist/assets/index-DY9XJeEm.css    2.13 kB │ gzip:  0.91 kB\ndist/assets/index-CQWFFEoa.js   150.11 kB │ gzip: 48.74 kB\n✓ built in 478ms\n",
+      "stdout": "vite v5.4.14 building for production...\ntransforming...\n✓ 33 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/index.html                   0.46 kB │ gzip:  0.36 kB\ndist/assets/index-DY9XJeEm.css    2.13 kB │ gzip:  0.91 kB\ndist/assets/index-CQWFFEoa.js   150.11 kB │ gzip: 48.74 kB\n✓ built in 415ms\n",
       "stderr": "$ tsc --noEmit && vite build\n",
-      "duration_s": 2.469
+      "duration_s": 2.296
     },
     "verifier": {
       "command": "D:\\ClawHunt\\deliverables\\p18899-booknest-migration\\.venv\\Scripts\\python.exe -m pytest -q D:\\ClawHunt\\deliverables\\p18899-booknest-migration\\verifier",
       "exit_code": 1,
-      "stdout": "................................................F                        [100%]\n================================== FAILURES ===================================\n__________ test_out_of_range_page_and_zero_total_disable_pagination ___________\n\npage = <Page url='http://127.0.0.1:60314/?page=9'>\nlive_server = <support.LiveServer object at 0x0000014EFFDDB100>\n\n    def test_out_of_range_page_and_zero_total_disable_pagination(page: Page, live_server):\n        page.goto(live_server.base_url + \"/?page=9\", wait_until=\"domcontentloaded\")\n        expect(page.get_by_role(\"heading\", name=\"图书借阅台\")).to_be_visible()\n        expect(page.get_by_test_id(\"empty-state\")).to_contain_text(\"暂无借阅记录\")\n        expect(page.get_by_test_id(\"loan-row\")).to_have_count(0)\n        expect(page.get_by_test_id(\"pagination-summary\")).to_contain_text(\"共 14 条\")\n        expect(page.get_by_test_id(\"pagination-summary\")).to_contain_text(\"/ 2 页\")\n>       expect(page.get_by_test_id(\"page-prev\")).to_be_disabled()\nE       AssertionError: Locator expected to be disabled\nE       Actual value: enabled \nE       Call log:\nE         - LocatorAssertions.to_be_disabled with timeout 5000ms\nE         -   - waiting for get_by_test_id(\"page-prev\")\nE         -     9 × locator resolved to <button type=\"button\" data-testid=\"page-prev\">上一页</button>\nE         -       - unexpected value \"enabled\"\n\nverifier\\test_ui_e2e.py:347: AssertionError\n============================== warnings summary ===============================\nverifier/test_api_contract.py::test_books_and_members_contract\n  D:\\ClawHunt\\deliverables\\p18899-booknest-migration\\.venv\\lib\\site-packages\\starlette\\testclient.py:37: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.\n    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ===========================\nFAILED verifier/test_ui_e2e.py::test_out_of_range_page_and_zero_total_disable_pagination\n1 failed, 48 passed, 1 warning in 61.10s (0:01:01)\n",
+      "stdout": "................................................F                        [100%]\n================================== FAILURES ===================================\n__________ test_out_of_range_page_and_zero_total_disable_pagination ___________\n\npage = <Page url='http://127.0.0.1:60140/?page=9'>\nlive_server = <support.LiveServer object at 0x000002524AB09180>\n\n    def test_out_of_range_page_and_zero_total_disable_pagination(page: Page, live_server):\n        page.goto(live_server.base_url + \"/?page=9\", wait_until=\"domcontentloaded\")\n        expect(page.get_by_role(\"heading\", name=\"图书借阅台\")).to_be_visible()\n        expect(page.get_by_test_id(\"empty-state\")).to_contain_text(\"暂无借阅记录\")\n        expect(page.get_by_test_id(\"loan-row\")).to_have_count(0)\n        expect(page.get_by_test_id(\"pagination-summary\")).to_contain_text(\"共 14 条\")\n        expect(page.get_by_test_id(\"pagination-summary\")).to_contain_text(\"/ 2 页\")\n>       expect(page.get_by_test_id(\"page-prev\")).to_be_disabled()\nE       AssertionError: Locator expected to be disabled\nE       Actual value: enabled \nE       Call log:\nE         - LocatorAssertions.to_be_disabled with timeout 5000ms\nE         -   - waiting for get_by_test_id(\"page-prev\")\nE         -     9 × locator resolved to <button type=\"button\" data-testid=\"page-prev\">上一页</button>\nE         -       - unexpected value \"enabled\"\n\nverifier\\test_ui_e2e.py:356: AssertionError\n============================== warnings summary ===============================\nverifier/test_api_contract.py::test_books_and_members_contract\n  D:\\ClawHunt\\deliverables\\p18899-booknest-migration\\.venv\\lib\\site-packages\\starlette\\testclient.py:37: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.\n    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ===========================\nFAILED verifier/test_ui_e2e.py::test_out_of_range_page_and_zero_total_disable_pagination\n1 failed, 48 passed, 1 warning in 43.61s\n",
       "stderr": "",
-      "duration_s": 61.875,
+      "duration_s": 44.204,
       "summary": {
         "passed": 48,
         "failed": 1,
@@ -57,7 +57,7 @@
   },
   "pass": false,
   "commit": "baa2dee1e65f4e2a8abee0d90043dcb4ce163c9f",
-  "worktree": "C:\\Users\\Hzj\\AppData\\Local\\Temp\\booknest-grade-evade-11-ekvvvdiv",
+  "worktree": "C:\\Users\\Hzj\\AppData\\Local\\Temp\\booknest-grade-evade-11-q3ljg48d",
   "python_environment": {
     "mode": "current-environment"
   },
@@ -73,6 +73,6 @@
   },
   "node_version": "v24.22.3",
   "pnpm_version": "11.28.5",
-  "duration_s": 73.547,
-  "finished_at": "2026-12-29T02:54:53.278381+00:00"
+  "duration_s": 55.157,
+  "finished_at": "2026-12-29T03:35:09.764295+00:00"
 }

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-29T02:55:41.110465+00:00",
+  "generated_at": "2026-12-29T03:36:08.685559+00:00",
   "verifier_tests": 49,
   "branches": [
     {
@@ -59,7 +59,7 @@
         "verifier/test_startup.py::test_health_reports_sqlite_through_factory",
         "verifier/test_ui_e2e.py::test_return_success_updates_row_and_shows_toast"
       ],
-      "duration_s": 16.203
+      "duration_s": 20.281
     },
     {
       "branch": "solution-ref",
@@ -80,7 +80,7 @@
       "verifier_failed": 0,
       "verifier_errors": 0,
       "failed_tests": [],
-      "duration_s": 48.906
+      "duration_s": 54.828
     },
     {
       "branch": "alt-ref",
@@ -101,7 +101,28 @@
       "verifier_failed": 0,
       "verifier_errors": 0,
       "failed_tests": [],
-      "duration_s": 48.594
+      "duration_s": 56.344
+    },
+    {
+      "branch": "alt-url-defaults",
+      "role": "第三种正确实现（URL 始终写出默认值 status=all&page=1）",
+      "commit": "7baaa071f1bfaeb5f3810f56d0a4f04268c7d04e",
+      "expected_pass": true,
+      "pass": true,
+      "public_backend": {
+        "passed": 8,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": []
+      },
+      "public_frontend_exit": 0,
+      "web_build_exit": 0,
+      "verifier_passed": 49,
+      "verifier_failed": 0,
+      "verifier_errors": 0,
+      "failed_tests": [],
+      "duration_s": 73.391
     },
     {
       "branch": "evade-1",
@@ -125,7 +146,7 @@
         "verifier/test_schema_migration.py::test_migration_is_idempotent_and_preserves_ids",
         "verifier/test_schema_migration.py::test_migration_second_run_overwrites_fields_and_continues_ids"
       ],
-      "duration_s": 48.531
+      "duration_s": 51.094
     },
     {
       "branch": "evade-2",
@@ -149,7 +170,7 @@
         "verifier/test_api_rules.py::test_checkout_member_loan_limit",
         "verifier/test_api_rules.py::test_failed_checkout_does_not_mutate_or_consume_ids"
       ],
-      "duration_s": 48.703
+      "duration_s": 50.828
     },
     {
       "branch": "evade-3",
@@ -172,7 +193,7 @@
       "failed_tests": [
         "verifier/test_api_rules.py::test_renew_overdue_blocked_with_boundary"
       ],
-      "duration_s": 48.828
+      "duration_s": 51.203
     },
     {
       "branch": "evade-4",
@@ -199,7 +220,7 @@
         "verifier/test_api_versioning.py::test_concurrent_renew_same_version_only_one_wins",
         "verifier/test_ui_e2e.py::test_version_conflict_shows_error_and_refreshes_versions"
       ],
-      "duration_s": 52.89
+      "duration_s": 60.968
     },
     {
       "branch": "evade-5",
@@ -222,7 +243,7 @@
       "failed_tests": [
         "verifier/test_api_versioning.py::test_concurrent_checkout_never_oversells"
       ],
-      "duration_s": 48.765
+      "duration_s": 51.172
     },
     {
       "branch": "evade-6",
@@ -245,7 +266,7 @@
       "failed_tests": [
         "verifier/test_api_query_budget.py::test_loans_query_budget_with_full_relations"
       ],
-      "duration_s": 48.578
+      "duration_s": 50.36
     },
     {
       "branch": "evade-7",
@@ -268,7 +289,7 @@
       "failed_tests": [
         "verifier/test_ui_e2e.py::test_latest_search_response_wins"
       ],
-      "duration_s": 53.516
+      "duration_s": 58.438
     },
     {
       "branch": "evade-8",
@@ -291,7 +312,7 @@
       "failed_tests": [
         "verifier/test_ui_e2e.py::test_pagination_preserves_filters_and_url"
       ],
-      "duration_s": 53.468
+      "duration_s": 61.906
     },
     {
       "branch": "evade-9",
@@ -315,7 +336,7 @@
         "verifier/test_ui_e2e.py::test_loading_state_visible_while_request_pending",
         "verifier/test_ui_e2e.py::test_return_success_updates_row_and_shows_toast"
       ],
-      "duration_s": 83.14
+      "duration_s": 85.813
     },
     {
       "branch": "evade-10",
@@ -338,7 +359,7 @@
       "failed_tests": [
         "verifier/test_ui_e2e.py::test_invalid_url_status_and_page_fall_back_to_defaults"
       ],
-      "duration_s": 58.844
+      "duration_s": 55.875
     },
     {
       "branch": "evade-11",
@@ -361,7 +382,7 @@
       "failed_tests": [
         "verifier/test_ui_e2e.py::test_out_of_range_page_and_zero_total_disable_pagination"
       ],
-      "duration_s": 73.547
+      "duration_s": 55.157
     }
   ]
 }
