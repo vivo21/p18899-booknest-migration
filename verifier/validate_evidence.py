@@ -30,6 +30,20 @@ def png_size(path: Path) -> tuple[int, int]:
     return int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")
 
 
+def resolve_commit(branch: str) -> str:
+    for ref in (branch, f"origin/{branch}"):
+        result = subprocess.run(
+            ["git", "-C", str(ROOT), "rev-parse", "--verify", ref],
+            text=True,
+            capture_output=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        if result.returncode == 0:
+            return result.stdout.strip()
+    raise RuntimeError(f"找不到分支或远程引用：{branch}")
+
+
 def main() -> int:
     errors: list[str] = []
 
@@ -40,7 +54,7 @@ def main() -> int:
     for entry in matrix["branches"]:
         branch = entry["branch"]
         commit = entry["commit"]
-        actual = git("rev-parse", branch)
+        actual = resolve_commit(branch)
         if actual != commit:
             errors.append(f"{branch}: git rev-parse={actual} 与矩阵 {commit} 不一致")
         run_path = ROOT / "evidence" / "runs" / f"{branch}.json"
