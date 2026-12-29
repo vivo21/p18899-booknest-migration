@@ -1,7 +1,7 @@
 # p18899 · BookNest 社区图书借阅台重构迁移题包
 
 > 公开仓库默认分支 `review-p18899` 是完整审查包：题面 + 旧原型基线 + 独立 verifier + 参考/替代/规避补丁 + 证据。
-> 做题用的干净初始工作区是 `workspace` 分支；`solution-ref`、`alt-ref`、`evade-1` 至 `evade-8` 分支各自独立。
+> 做题用的干净初始工作区是 `workspace` 分支；`solution-ref`、`alt-ref`、`evade-1` 至 `evade-11` 分支各自独立。
 > 本地 `main` 保存基线，冻结期间不推送；待独立审查放行后由工作台发布。
 
 本单要求交付一道完整的「FastAPI + React·重构迁移」题：任务说明、初始 workspace、参考解、verifier、来源与授权齐全；环境能独立启动并稳定复现；不完整实现与规避测试不通过，不同正确实现均通过。
@@ -33,13 +33,13 @@
 | 干净初始 workspace | `workspace` 分支（8 条公开后端测试、7 条前端测试、虚构演示数据） |
 | 参考实现 | `solution-ref` 分支；补丁 [`solution/reference.patch`](solution/reference.patch) |
 | 另一种正确实现 | `alt-ref` 分支；补丁 [`solution/alternate.patch`](solution/alternate.patch) |
-| 8 个规避/不完整实现 | `evade-1` 至 `evade-8` 分支；补丁 `solution/evade-*.patch` |
-| 独立 verifier | [`verifier/`](verifier/)：40 条测试 + `run.py` + `capture_evidence.py` + `validate_evidence.py` |
+| 11 个规避/不完整实现 | `evade-1` 至 `evade-11` 分支；补丁 `solution/evade-*.patch` |
+| 独立 verifier | [`verifier/`](verifier/)：49 条测试 + `run.py` + `capture_evidence.py` + `validate_evidence.py` + `measure_query_budget.py` |
 | verifier 设计 / AC 映射 | [`docs/VERIFIER-DESIGN.md`](docs/VERIFIER-DESIGN.md)、[`docs/AC-MAPPING.md`](docs/AC-MAPPING.md) |
 | 分支与结果 | [`docs/BRANCHES.md`](docs/BRANCHES.md)、[`evidence/branch-matrix.json`](evidence/branch-matrix.json) |
-| 原始运行记录 | [`evidence/runs/`](evidence/runs/)（11 份 JSON，含完整 stdout/stderr/退出码/耗时/版本） |
+| 原始运行记录 | [`evidence/runs/`](evidence/runs/)（14 份 JSON，含完整 stdout/stderr/退出码/耗时/版本） |
 | 版本环境 | [`evidence/environment.json`](evidence/environment.json) |
-| 页面截图与 DOM 断言 | [`evidence/screenshots/`](evidence/screenshots/)（8 张，1440×900，SHA-256 互异） |
+| 页面截图与 DOM 断言 | [`evidence/screenshots/`](evidence/screenshots/)（10 张，1440×900，SHA-256 互异） |
 | 内部复核记录 | [`docs/REVIEW.md`](docs/REVIEW.md)（待独立审查） |
 | 来源与授权 | [`LICENSE`](LICENSE)、[`SOURCES.md`](SOURCES.md)、[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)、[`third_party/`](third_party/) |
 | 仓库自查报告 | [`SELF-CHECK.md`](SELF-CHECK.md) |
@@ -59,31 +59,41 @@
 | `evade-6` | 列表为每条借阅单独查询图书标题与读者姓名 | `1bee2f7e28afbc176309def5ba5bb52abd753867` |
 | `evade-7` | 前端不取消也不丢弃旧搜索响应 | `8e74e49be3a380df46b7dd30ecd2fd3dc172550e` |
 | `evade-8` | 前端翻页清空搜索与状态筛选 | `2c0e663a8bb9e4db3aafb892579889da8a3bf20f` |
+| `evade-9` | 前端删除归还按钮并隐藏 loading-state | `2a73a28e77f745e559edf781c56bf61899ec5273` |
+| `evade-10` | 前端不校验 URL 非法 status/page | `280b478c3ce2e38c3d9ba3d19f9105985dfa3f2b` |
+| `evade-11` | 越界页未禁用上一页 | `baa2dee1e65f4e2a8abee0d90043dcb4ce163c9f` |
 | `review-p18899` | 审查包（默认分支：题面 + verifier + 补丁 + 证据） | 本分支最新提交，见 `git rev-parse review-p18899` |
 
-参考解/替代解/规避解都基于 `workspace`，只修改 `backend/booknest/` 与 `web/src/`；`TASK.md`、`README.md`、公开测试、演示数据与 `labels.ts` 既有文案保持不变。`solution/` 下 10 个补丁均已对 `workspace` 执行 `git apply --check` 通过。
+参考解/替代解/规避解都基于 `workspace`，只修改 `backend/booknest/` 与 `web/src/`；`TASK.md`、`README.md`、公开测试、演示数据与 `labels.ts` 既有文案保持不变。`solution/` 下 13 个补丁均已对 `workspace` 执行 `git apply --check` 通过。
 
 ## 四、验证结果
 
 环境：Windows 10（10.0.26300）、Python 3.10.11、Node.js v24.22.3、pnpm 11.28.5、git 2.56.0、Microsoft Edge（Chromium）headless。Python/Node 关键版本见 [`evidence/environment.json`](evidence/environment.json)，完整依赖清单见 `third_party/`（Python 29 个、Node 184 个）。
 
-每个分支都实际执行：`pnpm install --frozen-lockfile` → 公开后端测试（8 条）→ 公开前端测试（7 条）→ `pnpm build` → 独立 verifier（40 条）。
+版本：Python 3.10.11、Node v24.22.3、pnpm 11.28.5、git 2.56.0.windows.4、fastapi 0.115.14、pydantic 2.11.7、SQLAlchemy 2.0.41、uvicorn 0.35.0、pytest 8.4.1、httpx 0.28.1、playwright 1.51.0、react 18.3.1、react-dom 18.3.1、vite 5.4.14、typescript 5.7.2、vitest 2.1.9、@vitejs/plugin-react 4.3.4、jsdom 25.0.1、@testing-library/react 16.1.0、@testing-library/jest-dom 6.6.3、@testing-library/user-event 14.5.2、esbuild 0.21.5。
+
+验证数字：verifier 49 条；公开后端 8 条；公开前端 7 条；third_party Python 29 个、Node 184 个。
+
+每个分支都实际执行：`pnpm install --frozen-lockfile` → 公开后端测试（8 条）→ 公开前端测试（7 条）→ `pnpm build` → 独立 verifier（49 条）。
 
 | 分支 | 公开后端 | 公开前端 | 构建 | 独立 verifier | 结论 |
 | --- | --- | --- | --- | --- | --- |
-| `workspace` | 8/8 | 通过 | 成功 | 1 通过 / 31 失败 / 8 错误 | 基线应失败 |
-| `solution-ref` | 8/8 | 通过 | 成功 | **40/40** | 通过 |
-| `alt-ref` | 8/8 | 通过 | 成功 | **40/40** | 通过 |
-| `evade-1` | 8/8 | 通过 | 成功 | 39/40 | 仅拦截迁移幂等用例 |
-| `evade-2` | 8/8 | 通过 | 成功 | 38/40 | 仅拦截读者上限与失败不耗 id 两条 |
-| `evade-3` | 8/8 | 通过 | 成功 | 39/40 | 仅拦截续借逾期用例 |
-| `evade-4` | 8/8 | 通过 | 成功 | 35/40 | 拦截 3 条版本用例、并发续借用例与 UI 冲突用例 |
-| `evade-5` | 8/8 | 通过 | 成功 | 39/40 | 仅拦截并发借出用例 |
-| `evade-6` | 8/8 | 通过 | 成功 | 39/40 | 仅拦截查询预算用例 |
-| `evade-7` | 8/8 | 通过 | 成功 | 39/40 | 仅拦截搜索竞态用例 |
-| `evade-8` | 8/8 | 通过 | 成功 | 39/40 | 仅拦截翻页保留筛选用例 |
+| `workspace` | 8/8 | 通过 | 成功 | 1 通过 / 37 失败 / 11 错误 | 基线应失败 |
+| `solution-ref` | 8/8 | 通过 | 成功 | **49/49** | 通过 |
+| `alt-ref` | 8/8 | 通过 | 成功 | **49/49** | 通过 |
+| `evade-1` | 8/8 | 通过 | 成功 | 47/49 | 仅拦截迁移幂等与二次覆盖两条 |
+| `evade-2` | 8/8 | 通过 | 成功 | 47/49 | 仅拦截读者上限与失败不耗 id 两条 |
+| `evade-3` | 8/8 | 通过 | 成功 | 48/49 | 仅拦截续借逾期用例 |
+| `evade-4` | 8/8 | 通过 | 成功 | 44/49 | 拦截 3 条版本用例、并发续借用例与 UI 冲突用例 |
+| `evade-5` | 8/8 | 通过 | 成功 | 48/49 | 仅拦截并发借出用例 |
+| `evade-6` | 8/8 | 通过 | 成功 | 48/49 | 仅拦截查询预算用例 |
+| `evade-7` | 8/8 | 通过 | 成功 | 48/49 | 仅拦截搜索竞态用例 |
+| `evade-8` | 8/8 | 通过 | 成功 | 48/49 | 仅拦截翻页保留筛选用例 |
+| `evade-9` | 8/8 | 通过 | 成功 | 47/49 | 仅拦截 loading-state 与归还 UI 两条 |
+| `evade-10` | 8/8 | 通过 | 成功 | 48/49 | 仅拦截 URL 非法 status/page 回退用例 |
+| `evade-11` | 8/8 | 通过 | 成功 | 48/49 | 仅拦截越界页分页禁用用例 |
 
-40 条 verifier 测试的模块分布：schema/migration 6、HTTP 契约 6、业务规则 9、版本与并发 6、查询预算 1、UI E2E 8、启动 4。逐条映射见 [`docs/VERIFIER-DESIGN.md`](docs/VERIFIER-DESIGN.md)。
+49 条 verifier 测试的模块分布：schema/migration 8、HTTP 契约 7、业务规则 11、版本与并发 6、查询预算 1、UI E2E 12、启动 4。逐条映射见 [`docs/VERIFIER-DESIGN.md`](docs/VERIFIER-DESIGN.md)。
 
 ### 查询预算实测
 
@@ -99,7 +109,7 @@
 
 ### 页面截图
 
-8 张真实 Edge/Chromium 截图，全部带 DOM 断言、尺寸与 SHA-256，清单见 [`evidence/screenshots/manifest.json`](evidence/screenshots/manifest.json)。覆盖主视图、服务端搜索与 URL 同步、状态筛选、翻页保留筛选、续借成功 toast、版本冲突错误、空态、加载失败与重试。
+10 张真实 Edge/Chromium 截图，全部带 DOM 断言、尺寸与 SHA-256，清单见 [`evidence/screenshots/manifest.json`](evidence/screenshots/manifest.json)。覆盖主视图、服务端搜索与 URL 同步、状态筛选、翻页保留筛选、续借成功 toast、版本冲突错误、空态、加载失败与重试、loading-state（09）与归还成功（10）。
 
 ## 五、如何复现
 
@@ -124,7 +134,7 @@ Windows 下若 Node/pnpm 不在 `PATH`，可设置 `BOOKNEST_NODE_BIN` 与 `BOOK
 
 `verifier/run.py` 会：从本仓库创建目标分支的临时 worktree → 安装前端依赖 → 运行公开后端/前端测试 → 构建前端 → 以 `BOOKNEST_WORKTREE` 指向候选工作区运行独立 verifier → 输出 JSON 并清理临时 worktree（`--keep` 可保留）。
 
-- `--branch workspace` 返回非零（verifier 31 失败 + 8 错误）；`solution-ref` 与 `alt-ref` 返回 0；`evade-*` 各自失败对应测试。
+- `--branch workspace` 返回非零（verifier 37 失败 + 11 错误）；`solution-ref` 与 `alt-ref` 返回 0；`evade-*` 各自失败对应测试。
 - 若当前 Python 缺少依赖，可去掉 `--use-current-env`，运行器会在临时 worktree 内创建隔离 venv 并安装。
 
 ### 3. 从干净工作区应用补丁
@@ -134,7 +144,7 @@ git switch -c my-booknest-fix workspace
 git apply solution\reference.patch
 ```
 
-`solution/` 中的 10 个补丁均已对 `workspace` 执行 `git apply --check` 通过。
+`solution/` 中的 13 个补丁均已对 `workspace` 执行 `git apply --check` 通过。
 
 ### 4. 重出截图
 
@@ -145,7 +155,7 @@ cd <review 仓库根目录>
 python verifier\capture_evidence.py --worktree ..\booknest-ref --output evidence\screenshots
 ```
 
-脚本会断言页面状态、`scrollTo(0,0)` 后截图、写入 `manifest.json`，并检查 8 张截图 SHA-256 互不相同。
+脚本会断言页面状态、`scrollTo(0,0)` 后截图、写入 `manifest.json`，并检查 10 张截图 SHA-256 互不相同。
 
 ### 5. 核对证据一致性
 
@@ -153,7 +163,7 @@ python verifier\capture_evidence.py --worktree ..\booknest-ref --output evidence
 python verifier\validate_evidence.py
 ```
 
-该脚本核对：各分支 SHA 与 README/运行 JSON 一致、11 个分支的 verifier 计数与失败清单、8 张截图的哈希/尺寸/断言、依赖清单数量、环境版本与依赖清单一致、README 含各分支完整 commit。
+该脚本核对：各分支 SHA 与 README/运行 JSON 一致、14 个分支的 verifier 计数与失败清单、verifier 源码测试函数数/矩阵/运行总数一致、10 张截图的哈希/尺寸/断言、依赖清单数量与环境版本一致、README 含各分支完整 commit、README 中的测试数量/依赖数量/环境版本号与源码及清单一致。
 
 ## 六、来源与许可
 
@@ -169,3 +179,13 @@ python verifier\validate_evidence.py
 - 罚金仅计算与展示，不提供缴费接口或账务落库；这是题面范围。
 - 迁移 `updated` 计数为“已存在记录被重新写入”，`processed` 为源记录条数，`skipped_orphan` 计入 `processed` 不计入 `inserted`/`updated`。
 - `review-p18899` 根目录的基线应用与 `workspace` 分支业务代码一致；评审请以 `workspace` 作为做题起点，以 `review-p18899` 作为题面/verifier/证据包。
+
+## 八、独立审查第 1 轮缺陷处置（Round 2）
+
+| 审查发现 | 修改 | 回归证据 |
+| --- | --- | --- |
+| verifier 未覆盖归还 UI、loading-state、URL 非法回退、越界/零总数分页禁用态，删除归还按钮并隐藏加载态的突变体仍可 40/40 | 新增 4 条 UI E2E：`test_loading_state_visible_while_request_pending`、`test_return_success_updates_row_and_shows_toast`、`test_invalid_url_status_and_page_fall_back_to_defaults`、`test_out_of_range_page_and_zero_total_disable_pagination`；新增回归规避分支 `evade-9`（删除归还按钮 + 隐藏 loading-state）、`evade-10`（不校验 URL 非法参数）、`evade-11`（越界页未禁用上一页）；verifier 从 40 条增至 49 条 | `evidence/branch-matrix.json` 与 `evidence/runs/`：solution-ref 49/49、alt-ref 49/49、evade-9 47/49（2 条目标用例失败）、evade-10 48/49、evade-11 48/49 |
+| 截图/manifest 缺少“归还成功”与 loading 态，SELF-CHECK 对 05 的描述过宽 | `capture_evidence.py` 增加真实延迟代理捕获 `09-loading-state.png`、点击 `action-return` 捕获 `10-return-success.png`，并对 toast“已归还”、行状态/归还日期、按钮消失与 API version +1 做断言；manifest 更新为 10 张；SELF-CHECK 区分 05 续借成功与 10 归还成功 | `evidence/screenshots/manifest.json`（10 张、sha256 互异、tap_expect_ok=true）；`evidence/runs/solution-ref.json` 49/49 |
+| 自述超出已验证事实：UI 测试未覆盖 loading 态；validate_evidence 未核对 README 数量/版本 | 已用真实断言补上 loading 态；扩展 `validate_evidence.py`：核对 verifier 源码测试函数数 == 矩阵 `verifier_tests` == 每个分支运行总数，核对 README 的测试数量、依赖数量、环境版本号与源码/清单一致；SELF-CHECK 与 REVIEW 措辞与脚本行为对齐 | `python verifier\validate_evidence.py` exit 0（输出见 `SELF-CHECK.md`） |
+
+另外响应审查补充观察，新增 5 条后端边界测试：`test_q_boundary_80_and_81_and_whitespace`（q 80/81/空白）、`test_migration_money_formats_extended`（`$5,800`/`¥1,234`/`58.1`/`58.00`）、`test_migration_second_run_overwrites_fields_and_continues_ids`（二次覆盖 upsert 与 id 跳号续号）、`test_checkout_validation_priority`（book→member→copy→overdue→limit）、`test_return_defaults_to_as_of_and_borrowed_on_boundary`（归还缺省 as_of 与 borrowed_on 边界）。
