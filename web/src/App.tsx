@@ -115,7 +115,7 @@ export default function App() {
   const summary = data?.summary ?? EMPTY_SUMMARY;
   const currentPage = data?.page ?? page;
   const totalPages = data?.total_pages ?? 0;
-  const outOfRange = totalPages === 0 || currentPage > totalPages;
+  const outOfRange = false;
 
   async function handleAction(kind: "renew" | "return", loan: LoanItem) {
     setToast("");
