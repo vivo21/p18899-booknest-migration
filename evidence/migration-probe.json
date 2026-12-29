@@ -1,0 +1,59 @@
+{
+  "candidate_worktree": "D:\\ClawHunt\\.workbuddy\\clawhunt-workbench\\tasks\\p18899\\wt-solution",
+  "candidate_commit": "793850f118e0599415d266c1d2b04c22c154f4d9",
+  "migration_runs": [
+    {
+      "run": 1,
+      "exit_code": 0,
+      "stdout": "{\"books\": {\"processed\": 10, \"inserted\": 10, \"updated\": 0}, \"members\": {\"processed\": 6, \"inserted\": 6, \"updated\": 0}, \"loans\": {\"processed\": 13, \"inserted\": 13, \"updated\": 0, \"skipped_orphan\": 0}}",
+      "stderr": ""
+    },
+    {
+      "run": 2,
+      "exit_code": 0,
+      "stdout": "{\"books\": {\"processed\": 10, \"inserted\": 0, \"updated\": 10}, \"members\": {\"processed\": 6, \"inserted\": 0, \"updated\": 6}, \"loans\": {\"processed\": 13, \"inserted\": 0, \"updated\": 13, \"skipped_orphan\": 0}}",
+      "stderr": ""
+    }
+  ],
+  "list": {
+    "status": 200,
+    "total": 13,
+    "summary": {
+      "total": 13,
+      "active": 8,
+      "overdue": 2,
+      "returned": 3,
+      "fine_cents_open": 850
+    }
+  },
+  "query_budget": {
+    "statements": 3,
+    "first_statements": [
+      "SELECT loans.due_on, loans.returned_on ",
+      "SELECT count(loans.id) AS count_1 ",
+      "SELECT loans.id, loans.code, loans.book_id, books.title, loans.member_id, members.name, lo"
+    ],
+    "total": 13
+  },
+  "checkout": {
+    "status": 201,
+    "body": {
+      "id": 14,
+      "code": "L-1014",
+      "borrowed_on": "2026-12-29",
+      "due_on": "2027-01-12",
+      "version": 1,
+      "status": "active"
+    }
+  },
+  "renew": {
+    "status": 200,
+    "due_on": "2027-01-17",
+    "version": 2
+  },
+  "stale_renew": {
+    "status": 409,
+    "detail": "version_conflict",
+    "current_version": 2
+  }
+}

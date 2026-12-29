@@ -1,0 +1,45 @@
+{
+  "method": "SQLAlchemy before_cursor_execute on app.state.engine; GET /api/loans?as_of=2026-06-15&page_size=50",
+  "dataset": "12 books, 8 members, 60 loans (verifier._budget_snapshot)",
+  "budget_statements": 6,
+  "measured_at": "2026-12-29T02:17:00Z",
+  "branches": [
+    {
+      "label": "solution-ref",
+      "worktree_commit": "793850f118e0599415d266c1d2b04c22c154f4d9",
+      "status": 200,
+      "statements": 3,
+      "within_budget": true,
+      "total": 60,
+      "summary": {
+        "total": 60,
+        "active": 36,
+        "overdue": 12,
+        "returned": 12,
+        "fine_cents_open": 3000
+      }
+    },
+    {
+      "label": "alt-ref",
+      "worktree_commit": "7ae5812501c73f3526c39b8248f8f8c15609308c",
+      "status": 200,
+      "statements": 3,
+      "within_budget": true,
+      "total": 60,
+      "summary": {
+        "total": 60,
+        "active": 36,
+        "overdue": 12,
+        "returned": 12,
+        "fine_cents_open": 3000
+      }
+    },
+    {
+      "label": "evade-6",
+      "commit": "1bee2f7e28afbc176309def5ba5bb52abd753867",
+      "statements": 103,
+      "within_budget": false,
+      "evidence": "evidence/runs/evade-6.json checks.verifier.stdout: AssertionError: GET /api/loans 执行了 103 条 SQL"
+    }
+  ]
+}
