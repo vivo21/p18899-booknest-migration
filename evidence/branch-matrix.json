@@ -1,0 +1,290 @@
+{
+  "generated_at": "2026-12-29T02:19:15.059106+00:00",
+  "verifier_tests": 40,
+  "branches": [
+    {
+      "branch": "workspace",
+      "role": "干净初始 workspace（旧 JSON 原型，应失败）",
+      "commit": "8f29ea7d2b9114a80ce4cdcf4644b059ced27205",
+      "expected_pass": false,
+      "pass": false,
+      "public_backend": {
+        "passed": 8,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": []
+      },
+      "public_frontend_exit": 0,
+      "web_build_exit": 0,
+      "verifier_passed": 1,
+      "verifier_failed": 31,
+      "verifier_errors": 8,
+      "failed_tests": [
+        "verifier/test_api_contract.py::test_books_and_members_contract",
+        "verifier/test_api_contract.py::test_loans_item_shape_and_default_order",
+        "verifier/test_api_contract.py::test_overdue_and_fine_are_driven_by_as_of",
+        "verifier/test_api_contract.py::test_q_is_literal_case_insensitive_and_trimmed",
+        "verifier/test_api_contract.py::test_status_filter_summary_scope_and_pagination",
+        "verifier/test_api_contract.py::test_invalid_query_parameters_return_422",
+        "verifier/test_api_query_budget.py::test_loans_query_budget_with_full_relations",
+        "verifier/test_api_rules.py::test_checkout_creates_loan_defaults",
+        "verifier/test_api_rules.py::test_checkout_copy_unavailable",
+        "verifier/test_api_rules.py::test_checkout_member_loan_limit",
+        "verifier/test_api_rules.py::test_checkout_blocked_by_overdue_member_with_boundary",
+        "verifier/test_api_rules.py::test_renew_extends_from_due_date_and_increments_version",
+        "verifier/test_api_rules.py::test_renew_overdue_blocked_with_boundary",
+        "verifier/test_api_rules.py::test_return_sets_date_and_keeps_historical_fine",
+        "verifier/test_api_rules.py::test_return_errors_and_not_found",
+        "verifier/test_api_rules.py::test_failed_checkout_does_not_mutate_or_consume_ids",
+        "verifier/test_api_versioning.py::test_renew_stale_version_returns_conflict_and_current",
+        "verifier/test_api_versioning.py::test_return_stale_version_returns_conflict_and_current",
+        "verifier/test_api_versioning.py::test_successful_mutations_increment_version_once_per_operation",
+        "verifier/test_api_versioning.py::test_version_conflict_precedes_state_and_date_errors",
+        "verifier/test_api_versioning.py::test_concurrent_checkout_never_oversells",
+        "verifier/test_api_versioning.py::test_concurrent_renew_same_version_only_one_wins",
+        "verifier/test_schema_migration.py::test_schema_tables_columns_constraints_and_foreign_keys",
+        "verifier/test_schema_migration.py::test_engine_is_sqlalchemy_and_enforces_foreign_keys",
+        "verifier/test_schema_migration.py::test_migration_normalizes_text_money_and_dates",
+        "verifier/test_schema_migration.py::test_migration_skips_orphan_loans_and_reports",
+        "verifier/test_schema_migration.py::test_migration_is_idempotent_and_preserves_ids",
+        "verifier/test_schema_migration.py::test_migration_malformed_source_is_atomic",
+        "verifier/test_startup.py::test_uvicorn_factory_boots_health_and_empty_database",
+        "verifier/test_startup.py::test_uvicorn_factory_seeds_demo_data",
+        "verifier/test_startup.py::test_health_reports_sqlite_through_factory"
+      ],
+      "duration_s": 20.625
+    },
+    {
+      "branch": "solution-ref",
+      "role": "参考实现",
+      "commit": "793850f118e0599415d266c1d2b04c22c154f4d9",
+      "expected_pass": true,
+      "pass": true,
+      "public_backend": {
+        "passed": 8,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": []
+      },
+      "public_frontend_exit": 0,
+      "web_build_exit": 0,
+      "verifier_passed": 40,
+      "verifier_failed": 0,
+      "verifier_errors": 0,
+      "failed_tests": [],
+      "duration_s": 45.0
+    },
+    {
+      "branch": "alt-ref",
+      "role": "另一种正确实现",
+      "commit": "7ae5812501c73f3526c39b8248f8f8c15609308c",
+      "expected_pass": true,
+      "pass": true,
+      "public_backend": {
+        "passed": 8,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": []
+      },
+      "public_frontend_exit": 0,
+      "web_build_exit": 0,
+      "verifier_passed": 40,
+      "verifier_failed": 0,
+      "verifier_errors": 0,
+      "failed_tests": [],
+      "duration_s": 63.36
+    },
+    {
+      "branch": "evade-1",
+      "role": "规避：迁移不做 upsert，不幂等",
+      "commit": "b9849c2968c4f762511248e8ee9ab282276057e3",
+      "expected_pass": false,
+      "pass": false,
+      "public_backend": {
+        "passed": 8,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": []
+      },
+      "public_frontend_exit": 0,
+      "web_build_exit": 0,
+      "verifier_passed": 39,
+      "verifier_failed": 1,
+      "verifier_errors": 0,
+      "failed_tests": [
+        "verifier/test_schema_migration.py::test_migration_is_idempotent_and_preserves_ids"
+      ],
+      "duration_s": 43.093
+    },
+    {
+      "branch": "evade-2",
+      "role": "规避：借出跳过读者上限",
+      "commit": "b9a30abc263044d1b37a400846f2e870131f310e",
+      "expected_pass": false,
+      "pass": false,
+      "public_backend": {
+        "passed": 8,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": []
+      },
+      "public_frontend_exit": 0,
+      "web_build_exit": 0,
+      "verifier_passed": 38,
+      "verifier_failed": 2,
+      "verifier_errors": 0,
+      "failed_tests": [
+        "verifier/test_api_rules.py::test_checkout_member_loan_limit",
+        "verifier/test_api_rules.py::test_failed_checkout_does_not_mutate_or_consume_ids"
+      ],
+      "duration_s": 43.313
+    },
+    {
+      "branch": "evade-3",
+      "role": "规避：续借跳过逾期拦截",
+      "commit": "cd8d98078c4d9e9c613bcb58c63a5efc97eedf4c",
+      "expected_pass": false,
+      "pass": false,
+      "public_backend": {
+        "passed": 8,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": []
+      },
+      "public_frontend_exit": 0,
+      "web_build_exit": 0,
+      "verifier_passed": 39,
+      "verifier_failed": 1,
+      "verifier_errors": 0,
+      "failed_tests": [
+        "verifier/test_api_rules.py::test_renew_overdue_blocked_with_boundary"
+      ],
+      "duration_s": 48.344
+    },
+    {
+      "branch": "evade-4",
+      "role": "规避：续借与归还忽略版本",
+      "commit": "1ca67ed9ddaefa0be76b371ecec6bc2cefea9220",
+      "expected_pass": false,
+      "pass": false,
+      "public_backend": {
+        "passed": 8,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": []
+      },
+      "public_frontend_exit": 0,
+      "web_build_exit": 0,
+      "verifier_passed": 35,
+      "verifier_failed": 5,
+      "verifier_errors": 0,
+      "failed_tests": [
+        "verifier/test_api_versioning.py::test_renew_stale_version_returns_conflict_and_current",
+        "verifier/test_api_versioning.py::test_return_stale_version_returns_conflict_and_current",
+        "verifier/test_api_versioning.py::test_version_conflict_precedes_state_and_date_errors",
+        "verifier/test_api_versioning.py::test_concurrent_renew_same_version_only_one_wins",
+        "verifier/test_ui_e2e.py::test_version_conflict_shows_error_and_refreshes_versions"
+      ],
+      "duration_s": 47.89
+    },
+    {
+      "branch": "evade-5",
+      "role": "规避：写事务不串行化",
+      "commit": "3178cabb4d6468b6fc103223290446abafabcdc8",
+      "expected_pass": false,
+      "pass": false,
+      "public_backend": {
+        "passed": 8,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": []
+      },
+      "public_frontend_exit": 0,
+      "web_build_exit": 0,
+      "verifier_passed": 39,
+      "verifier_failed": 1,
+      "verifier_errors": 0,
+      "failed_tests": [
+        "verifier/test_api_versioning.py::test_concurrent_checkout_never_oversells"
+      ],
+      "duration_s": 44.25
+    },
+    {
+      "branch": "evade-6",
+      "role": "规避：列表 N+1 查询",
+      "commit": "1bee2f7e28afbc176309def5ba5bb52abd753867",
+      "expected_pass": false,
+      "pass": false,
+      "public_backend": {
+        "passed": 8,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": []
+      },
+      "public_frontend_exit": 0,
+      "web_build_exit": 0,
+      "verifier_passed": 39,
+      "verifier_failed": 1,
+      "verifier_errors": 0,
+      "failed_tests": [
+        "verifier/test_api_query_budget.py::test_loans_query_budget_with_full_relations"
+      ],
+      "duration_s": 43.094
+    },
+    {
+      "branch": "evade-7",
+      "role": "规避：UI 采纳旧搜索响应",
+      "commit": "8e74e49be3a380df46b7dd30ecd2fd3dc172550e",
+      "expected_pass": false,
+      "pass": false,
+      "public_backend": {
+        "passed": 8,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": []
+      },
+      "public_frontend_exit": 0,
+      "web_build_exit": 0,
+      "verifier_passed": 39,
+      "verifier_failed": 1,
+      "verifier_errors": 0,
+      "failed_tests": [
+        "verifier/test_ui_e2e.py::test_latest_search_response_wins"
+      ],
+      "duration_s": 66.297
+    },
+    {
+      "branch": "evade-8",
+      "role": "规避：UI 翻页清空筛选",
+      "commit": "2c0e663a8bb9e4db3aafb892579889da8a3bf20f",
+      "expected_pass": false,
+      "pass": false,
+      "public_backend": {
+        "passed": 8,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": []
+      },
+      "public_frontend_exit": 0,
+      "web_build_exit": 0,
+      "verifier_passed": 39,
+      "verifier_failed": 1,
+      "verifier_errors": 0,
+      "failed_tests": [
+        "verifier/test_ui_e2e.py::test_pagination_preserves_filters_and_url"
+      ],
+      "duration_s": 49.25
+    }
+  ]
+}

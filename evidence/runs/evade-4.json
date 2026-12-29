@@ -1,0 +1,82 @@
+{
+  "branch": "evade-4",
+  "started_at": "2026-12-29T02:13:36.089369+00:00",
+  "source_root": "D:\\ClawHunt\\deliverables\\p18899-booknest-migration",
+  "checks": {
+    "pnpm_install": {
+      "command": "C:\\Users\\Hzj\\.dsh\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\node\\bin\\node.exe C:\\Users\\Hzj\\.dsh\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\pnpm\\bin\\pnpm.mjs install --frozen-lockfile",
+      "exit_code": 0,
+      "stdout": "✓ Lockfile passes supply-chain policies (verified 15m ago)\nLockfile is up to date, resolution step is skipped\nProgress: resolved 1, reused 0, downloaded 0, added 0\nPackages: +184\n++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++\nPackages are hard linked from the content-addressable store to the virtual store.\n  Content-addressable store is at: C:\\Users\\Hzj\\AppData\\Local\\pnpm\\store\\v11\n  Virtual store is at:             node_modules/.pnpm\nProgress: resolved 184, reused 184, downloaded 0, added 101\nProgress: resolved 184, reused 184, downloaded 0, added 184, done\n.../esbuild@0.21.5/node_modules/esbuild postinstall$ node install.js\n.../esbuild@0.21.5/node_modules/esbuild postinstall: Done\n\ndependencies:\n+ react 18.3.1\n+ react-dom 18.3.1\n\ndevDependencies:\n+ @testing-library/jest-dom 6.6.3\n+ @testing-library/react 16.1.0\n+ @testing-library/user-event 14.5.2\n+ @types/react 18.3.18\n+ @types/react-dom 18.3.5\n+ @vitejs/plugin-react 4.3.4\n+ jsdom 25.0.1\n+ typescript 5.7.2\n+ vite 5.4.14\n+ vitest 2.1.9\n\nDone in 3.1s using pnpm v11.28.5\n",
+      "stderr": "",
+      "duration_s": 3.187
+    },
+    "public_backend": {
+      "command": "D:\\ClawHunt\\deliverables\\p18899-booknest-migration\\.venv\\Scripts\\python.exe -m pytest -q backend/tests",
+      "exit_code": 0,
+      "stdout": "........                                                                 [100%]\n============================== warnings summary ===============================\nbackend/tests/test_public_smoke.py::test_health_and_catalog_contract\n  D:\\ClawHunt\\deliverables\\p18899-booknest-migration\\.venv\\lib\\site-packages\\starlette\\testclient.py:37: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.\n    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n8 passed, 1 warning in 0.52s\n",
+      "stderr": "",
+      "duration_s": 1.672,
+      "summary": {
+        "passed": 8,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": []
+      }
+    },
+    "public_frontend": {
+      "command": "C:\\Users\\Hzj\\.dsh\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\node\\bin\\node.exe C:\\Users\\Hzj\\.dsh\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\pnpm\\bin\\pnpm.mjs test",
+      "exit_code": 0,
+      "stdout": "\n RUN  v2.1.9 C:/Users/Hzj/AppData/Local/Temp/booknest-grade-evade-4-3h__socn/web\n\n ✓ src/labels.test.ts (3 tests) 3ms\n ✓ src/api.test.ts (3 tests) 8ms\n ✓ src/App.test.tsx (1 test) 92ms\n\n Test Files  3 passed (3)\n      Tests  7 passed (7)\n   Start at  10:13:43\n   Duration  1.41s (transform 115ms, setup 425ms, collect 332ms, tests 104ms, environment 1.67s, prepare 410ms)\n\n",
+      "stderr": "$ vitest run\n",
+      "duration_s": 2.344
+    },
+    "web_build": {
+      "command": "C:\\Users\\Hzj\\.dsh\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\node\\bin\\node.exe C:\\Users\\Hzj\\.dsh\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\pnpm\\bin\\pnpm.mjs build",
+      "exit_code": 0,
+      "stdout": "vite v5.4.14 building for production...\ntransforming...\n✓ 33 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/index.html                   0.46 kB │ gzip:  0.36 kB\ndist/assets/index-DY9XJeEm.css    2.13 kB │ gzip:  0.91 kB\ndist/assets/index-V0Xk61ts.js   150.14 kB │ gzip: 48.74 kB\n✓ built in 459ms\n",
+      "stderr": "$ tsc --noEmit && vite build\n",
+      "duration_s": 2.265
+    },
+    "verifier": {
+      "command": "D:\\ClawHunt\\deliverables\\p18899-booknest-migration\\.venv\\Scripts\\python.exe -m pytest -q D:\\ClawHunt\\deliverables\\p18899-booknest-migration\\verifier",
+      "exit_code": 1,
+      "stdout": "................FF.F.F...............F..                                 [100%]\n================================== FAILURES ===================================\n____________ test_renew_stale_version_returns_conflict_and_current ____________\n\ntmp_path = WindowsPath('C:/Users/Hzj/AppData/Local/Temp/pytest-of-Hzj/pytest-252/test_renew_stale_version_retur0')\n\n    def test_renew_stale_version_returns_conflict_and_current(tmp_path):\n        from fastapi.testclient import TestClient\n    \n        _, url = make_db(tmp_path, rules_snapshot())\n        app = create_candidate_app(url, seed=False)\n        with TestClient(app) as client:\n            loan = _create_loan(client)\n            assert loan[\"id\"] == 1\n            response = client.post(\n                \"/api/loans/1/renew\", json={\"version\": 2, \"as_of\": AS_OF}\n            )\n>           assert response.status_code == 409\nE           assert 200 == 409\nE            +  where 200 = <Response [200 OK]>.status_code\n\nverifier\\test_api_versioning.py:47: AssertionError\n___________ test_return_stale_version_returns_conflict_and_current ____________\n\ntmp_path = WindowsPath('C:/Users/Hzj/AppData/Local/Temp/pytest-of-Hzj/pytest-252/test_return_stale_version_retu0')\n\n    def test_return_stale_version_returns_conflict_and_current(tmp_path):\n        from fastapi.testclient import TestClient\n    \n        _, url = make_db(tmp_path, rules_snapshot())\n        app = create_candidate_app(url, seed=False)\n        with TestClient(app) as client:\n            _create_loan(client)\n            response = client.post(\n                \"/api/loans/1/return\",\n                json={\n                    \"version\": 7,\n                    \"returned_on\": AS_OF,\n                    \"as_of\": AS_OF,\n                },\n            )\n>           assert response.status_code == 409\nE           assert 200 == 409\nE            +  where 200 = <Response [200 OK]>.status_code\n\nverifier\\test_api_versioning.py:79: AssertionError\n____________ test_version_conflict_precedes_state_and_date_errors _____________\n\ntmp_path = WindowsPath('C:/Users/Hzj/AppData/Local/Temp/pytest-of-Hzj/pytest-252/test_version_conflict_precedes0')\n\n    def test_version_conflict_precedes_state_and_date_errors(tmp_path):\n        from fastapi.testclient import TestClient\n    \n        _, url = make_db(tmp_path, rules_snapshot())\n        app = create_candidate_app(url, seed=False)\n        with TestClient(app) as client:\n            _create_loan(client)\n            returned = client.post(\n                \"/api/loans/1/return\",\n                json={\"version\": 1, \"returned_on\": AS_OF, \"as_of\": AS_OF},\n            )\n            assert returned.status_code == 200, returned.text\n            assert returned.json()[\"version\"] == 2\n    \n            stale_return = client.post(\n                \"/api/loans/1/return\",\n                json={\n                    \"version\": 1,\n                    \"returned_on\": \"2026-05-01\",\n                    \"as_of\": AS_OF,\n                },\n            )\n            assert stale_return.status_code == 409\n>           assert stale_return.json()[\"detail\"] == \"version_conflict\"\nE           AssertionError: assert 'already_returned' == 'version_conflict'\nE             \nE             - version_conflict\nE             + already_returned\n\nverifier\\test_api_versioning.py:153: AssertionError\n______________ test_concurrent_renew_same_version_only_one_wins _______________\n\ntmp_path = WindowsPath('C:/Users/Hzj/AppData/Local/Temp/pytest-of-Hzj/pytest-252/test_concurrent_renew_same_ver0')\n\n    def test_concurrent_renew_same_version_only_one_wins(tmp_path):\n        today = utc_today()\n        snapshot = {\n            \"books\": [book_dict(1, title=\"并发续借图书\", copies_total=2)],\n            \"members\": [member_dict(1, name=\"并发续借读者\", max_loans=5)],\n            \"loans\": [\n                loan_dict(\n                    1,\n                    code=\"L-4001\",\n                    book_id=1,\n                    member_id=1,\n                    borrowed_on=(today - timedelta(days=4)).isoformat(),\n                    due_on=(today + timedelta(days=10)).isoformat(),\n                )\n            ],\n        }\n        _, url = make_db(tmp_path, snapshot, \"concurrent-renew.db\")\n        workers = 6\n        barrier = threading.Barrier(workers)\n    \n        with LiveServer(worktree_path(), url, seed=False) as server:\n            def worker():\n                barrier.wait(timeout=30)\n                import httpx\n    \n                with httpx.Client(base_url=server.base_url, timeout=60) as client:\n                    response = client.post(\n                        \"/api/loans/1/renew\",\n                        json={\"version\": 1, \"as_of\": today.isoformat()},\n                    )\n                try:\n                    payload = response.json()\n                except Exception:\n                    payload = {}\n                return response.status_code, payload.get(\"detail\")\n    \n            with ThreadPoolExecutor(max_workers=workers) as executor:\n                results = list(executor.map(lambda _index: worker(), range(workers)))\n    \n            import httpx\n    \n            with httpx.Client(base_url=server.base_url, timeout=20) as client:\n                payload = client.get(\n                    \"/api/loans\",\n                    params={\"as_of\": today.isoformat(), \"q\": \"L-4001\", \"page_size\": 50},\n                ).json()\n        success = [item for item in results if item[0] == 200]\n        conflicts = [\n            item for item in results if item[0] == 409 and item[1] == \"version_conflict\"\n        ]\n>       assert len(success) == 1, results\nE       AssertionError: [(200, None), (200, None), (200, None), (200, None), (200, None), (200, None)]\nE       assert 6 == 1\nE        +  where 6 = len([(200, None), (200, None), (200, None), (200, None), (200, None), (200, None)])\n\nverifier\\test_api_versioning.py:293: AssertionError\n__________ test_version_conflict_shows_error_and_refreshes_versions ___________\n\npage = <Page url='http://127.0.0.1:57331/?q=L-3002'>\nlive_server = <support.LiveServer object at 0x00000127EB16D750>\n\n    def test_version_conflict_shows_error_and_refreshes_versions(page: Page, live_server):\n        as_of = today_iso()\n        open_app(page, live_server.base_url)\n        page.get_by_test_id(\"search-input\").fill(\"L-3002\")\n        row = page.get_by_test_id(\"loan-row\")\n        expect(row).to_have_count(1)\n    \n        with httpx.Client(base_url=live_server.base_url, timeout=10) as client:\n            loan = client.get(\n                \"/api/loans\", params={\"q\": \"L-3002\", \"as_of\": as_of}\n            ).json()[\"items\"][0]\n            bumped = client.post(\n                \"/api/loans/{}/renew\".format(loan[\"id\"]),\n                json={\"version\": loan[\"version\"], \"as_of\": as_of},\n            )\n            assert bumped.status_code == 200, bumped.text\n            assert bumped.json()[\"version\"] == loan[\"version\"] + 1\n    \n        row.get_by_test_id(\"action-renew\").click()\n>       expect(page.get_by_test_id(\"action-error\")).to_contain_text(\n            \"记录已被他人更新，请刷新后重试。\"\n        )\nE       AssertionError: Locator expected to contain text '记录已被他人更新，请刷新后重试。'\nE       Actual value: <element(s) not found> \nE       Call log:\nE         - LocatorAssertions.to_contain_text with timeout 5000ms\nE         -   - waiting for get_by_test_id(\"action-error\")\n\nverifier\\test_ui_e2e.py:224: AssertionError\n============================== warnings summary ===============================\nverifier/test_api_contract.py::test_books_and_members_contract\n  D:\\ClawHunt\\deliverables\\p18899-booknest-migration\\.venv\\lib\\site-packages\\starlette\\testclient.py:37: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.\n    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ===========================\nFAILED verifier/test_api_versioning.py::test_renew_stale_version_returns_conflict_and_current\nFAILED verifier/test_api_versioning.py::test_return_stale_version_returns_conflict_and_current\nFAILED verifier/test_api_versioning.py::test_version_conflict_precedes_state_and_date_errors\nFAILED verifier/test_api_versioning.py::test_concurrent_renew_same_version_only_one_wins\nFAILED verifier/test_ui_e2e.py::test_version_conflict_shows_error_and_refreshes_versions\n5 failed, 35 passed, 1 warning in 36.24s\n",
+      "stderr": "",
+      "duration_s": 36.875,
+      "summary": {
+        "passed": 35,
+        "failed": 5,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": [
+          "verifier/test_api_versioning.py::test_renew_stale_version_returns_conflict_and_current",
+          "verifier/test_api_versioning.py::test_return_stale_version_returns_conflict_and_current",
+          "verifier/test_api_versioning.py::test_version_conflict_precedes_state_and_date_errors",
+          "verifier/test_api_versioning.py::test_concurrent_renew_same_version_only_one_wins",
+          "verifier/test_ui_e2e.py::test_version_conflict_shows_error_and_refreshes_versions"
+        ]
+      }
+    }
+  },
+  "pass": false,
+  "commit": "1ca67ed9ddaefa0be76b371ecec6bc2cefea9220",
+  "worktree": "C:\\Users\\Hzj\\AppData\\Local\\Temp\\booknest-grade-evade-4-3h__socn",
+  "python_environment": {
+    "mode": "current-environment"
+  },
+  "dependency_versions": {
+    "python": "3.10.11",
+    "fastapi": "0.115.14",
+    "pydantic": "2.11.7",
+    "sqlalchemy": "2.0.41",
+    "uvicorn": "0.35.0",
+    "pytest": "8.4.1",
+    "httpx": "0.28.1",
+    "playwright": "1.51.0"
+  },
+  "node_version": "v24.22.3",
+  "pnpm_version": "11.28.5",
+  "duration_s": 47.89,
+  "finished_at": "2026-12-29T02:14:23.970909+00:00"
+}

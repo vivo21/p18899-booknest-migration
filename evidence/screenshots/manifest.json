@@ -1,0 +1,130 @@
+{
+  "generated_at": "2026-12-29T02:11:16.614502+00:00",
+  "tool": "verifier/capture_evidence.py",
+  "environment": {
+    "browser": "Microsoft Edge (Chromium) headless",
+    "viewport": "1440x900",
+    "locale": "zh-CN",
+    "timezone": "UTC",
+    "snapshot": "verifier.e2e_snapshot(today)",
+    "as_of": "2026-12-29"
+  },
+  "total": 8,
+  "unique_sha256": 8,
+  "extra_checks": [
+    "retry-button 点击后重新加载列表成功"
+  ],
+  "shots": [
+    {
+      "file": "01-main-view.png",
+      "caption": "主视图默认态：14 条第 1 页 8 行、四张汇总卡（借出中 11、已逾期 2、已归还 1、未收罚金 ¥4.00）与中文文案",
+      "state": "as_of=今天（UTC），q 为空，status=all，page=1",
+      "expectations": [
+        "loan-row 数量=8",
+        "pagination-summary 含第 1 / 2 页",
+        "summary-active=11、summary-overdue=2、summary-returned=1、summary-fine=¥4.00",
+        "body.innerText 无 [A-Za-z]{4,}"
+      ],
+      "width": 1440,
+      "height": 900,
+      "sha256": "c9caa7fbad36059d321cd11bf2556a08d2d69f73ec938972e4b14f82d56d15cb",
+      "tap_expect_ok": true
+    },
+    {
+      "file": "02-search-server.png",
+      "caption": "服务端搜索：输入“验收图书 长夜将尽”后仅返回 L-3011，URL 写入 q 参数",
+      "state": "q=验收图书 长夜将尽，status=all，page=1",
+      "expectations": [
+        "loan-row 数量=1 且含 L-3011",
+        "URL 查询串 q=验收图书 长夜将尽"
+      ],
+      "width": 1440,
+      "height": 900,
+      "sha256": "d021eaf514f2831225255a6e54b8fe00f5cb3b898b85db8a046c2cb162ffe543",
+      "tap_expect_ok": true
+    },
+    {
+      "file": "03-status-filter-overdue.png",
+      "caption": "状态筛选“已逾期”：2 条逾期记录，汇总卡仍按完整集合统计（11/2/1/¥4.00）",
+      "state": "q 为空，status=overdue，page=1",
+      "expectations": [
+        "loan-row 数量=2 且含“已逾期”",
+        "summary-active=11（不受 status 过滤影响）",
+        "pagination-summary 含共 2 条"
+      ],
+      "width": 1440,
+      "height": 900,
+      "sha256": "6530730077f1e9792cf278709ea4d1d32a6ba03bd5f684277f5e95aff66708ec",
+      "tap_expect_ok": true
+    },
+    {
+      "file": "04-pagination-page-2.png",
+      "caption": "翻页保留筛选：搜索“验收图书甲”+状态“借出中”翻到第 2 页，仍 1 行且 URL 保留 q/status/page",
+      "state": "q=验收图书甲，status=active，page=2",
+      "expectations": [
+        "loan-row 数量=1",
+        "search-input=验收图书甲、status-filter=active",
+        "pagination-summary 含第 2 / 2 页与共 9 条",
+        "URL 含 q、status=active、page=2"
+      ],
+      "width": 1440,
+      "height": 900,
+      "sha256": "bcee02a9de2267981a997c2722cc08d518db470037b6abf6b49ffac5623fcba5",
+      "tap_expect_ok": true
+    },
+    {
+      "file": "05-renew-success-toast.png",
+      "caption": "续借成功：点击续借后 toast 显示“已续借”，L-3001 版本加 1 且到期日顺延 14 天",
+      "state": "q=L-3001，status=all，page=1",
+      "expectations": [
+        "toast 含“已续借”",
+        "action-error 不存在",
+        "后端 version 1→2"
+      ],
+      "width": 1440,
+      "height": 900,
+      "sha256": "07d0d62ff31327cf200870bafe434da2ab3d76cc5df954e26df039d6d6bc8e48",
+      "tap_expect_ok": true
+    },
+    {
+      "file": "06-version-conflict-error.png",
+      "caption": "版本冲突：旧版本续借返回 409，页面显示“记录已被他人更新，请刷新后重试。”且没有成功提示",
+      "state": "q=L-3002，外部请求先把记录续借一次后再点击续借",
+      "expectations": [
+        "action-error 含记录已被他人更新，请刷新后重试。",
+        "不出现“已续借” toast"
+      ],
+      "width": 1440,
+      "height": 900,
+      "sha256": "9b9427edee7c746b841119e013739c1b3a3a7a2770a0cb4162589200657e748d",
+      "tap_expect_ok": true
+    },
+    {
+      "file": "07-empty-state.png",
+      "caption": "空态：搜索“不存在的图书名称”，empty-state 显示“暂无借阅记录”，汇总卡归零",
+      "state": "q=不存在的图书名称，page=1",
+      "expectations": [
+        "empty-state 含暂无借阅记录",
+        "loan-row 数量=0",
+        "summary-active=0"
+      ],
+      "width": 1440,
+      "height": 900,
+      "sha256": "c07f6b8becf0ace9f619e8d005d11c6ff6e00bbe7b8512862fc573268260d4e9",
+      "tap_expect_ok": true
+    },
+    {
+      "file": "08-load-error-state.png",
+      "caption": "加载失败：列表请求返回 500 时显示“加载失败，请稍后重试。”与重试按钮",
+      "state": "拦截 GET /api/loans 返回 500",
+      "expectations": [
+        "error-state 含加载失败，请稍后重试。",
+        "retry-button 可见"
+      ],
+      "width": 1440,
+      "height": 900,
+      "sha256": "fd3999e04325b1c201018bb437ace116de0267ddaaedfd4b0f72fc77fdc6f97a",
+      "tap_expect_ok": true
+    }
+  ]
+}

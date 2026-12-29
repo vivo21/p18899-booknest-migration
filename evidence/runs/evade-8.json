@@ -1,0 +1,78 @@
+{
+  "branch": "evade-8",
+  "started_at": "2026-12-29T02:17:08.112890+00:00",
+  "source_root": "D:\\ClawHunt\\deliverables\\p18899-booknest-migration",
+  "checks": {
+    "pnpm_install": {
+      "command": "C:\\Users\\Hzj\\.dsh\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\node\\bin\\node.exe C:\\Users\\Hzj\\.dsh\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\pnpm\\bin\\pnpm.mjs install --frozen-lockfile",
+      "exit_code": 0,
+      "stdout": "✓ Lockfile passes supply-chain policies (verified 18m ago)\nLockfile is up to date, resolution step is skipped\nProgress: resolved 1, reused 0, downloaded 0, added 0\nPackages: +184\n++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++\nPackages are hard linked from the content-addressable store to the virtual store.\n  Content-addressable store is at: C:\\Users\\Hzj\\AppData\\Local\\pnpm\\store\\v11\n  Virtual store is at:             node_modules/.pnpm\nProgress: resolved 184, reused 184, downloaded 0, added 50\nProgress: resolved 184, reused 184, downloaded 0, added 184, done\n.../esbuild@0.21.5/node_modules/esbuild postinstall$ node install.js\n.../esbuild@0.21.5/node_modules/esbuild postinstall: Done\n\ndependencies:\n+ react 18.3.1\n+ react-dom 18.3.1\n\ndevDependencies:\n+ @testing-library/jest-dom 6.6.3\n+ @testing-library/react 16.1.0\n+ @testing-library/user-event 14.5.2\n+ @types/react 18.3.18\n+ @types/react-dom 18.3.5\n+ @vitejs/plugin-react 4.3.4\n+ jsdom 25.0.1\n+ typescript 5.7.2\n+ vite 5.4.14\n+ vitest 2.1.9\n\nDone in 3s using pnpm v11.28.5\n",
+      "stderr": "",
+      "duration_s": 3.062
+    },
+    "public_backend": {
+      "command": "D:\\ClawHunt\\deliverables\\p18899-booknest-migration\\.venv\\Scripts\\python.exe -m pytest -q backend/tests",
+      "exit_code": 0,
+      "stdout": "........                                                                 [100%]\n============================== warnings summary ===============================\nbackend/tests/test_public_smoke.py::test_health_and_catalog_contract\n  D:\\ClawHunt\\deliverables\\p18899-booknest-migration\\.venv\\lib\\site-packages\\starlette\\testclient.py:37: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.\n    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n8 passed, 1 warning in 0.54s\n",
+      "stderr": "",
+      "duration_s": 1.688,
+      "summary": {
+        "passed": 8,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": []
+      }
+    },
+    "public_frontend": {
+      "command": "C:\\Users\\Hzj\\.dsh\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\node\\bin\\node.exe C:\\Users\\Hzj\\.dsh\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\pnpm\\bin\\pnpm.mjs test",
+      "exit_code": 0,
+      "stdout": "\n RUN  v2.1.9 C:/Users/Hzj/AppData/Local/Temp/booknest-grade-evade-8-nwgyfee5/web\n\n ✓ src/api.test.ts (3 tests) 8ms\n ✓ src/labels.test.ts (3 tests) 3ms\n ✓ src/App.test.tsx (1 test) 89ms\n\n Test Files  3 passed (3)\n      Tests  7 passed (7)\n   Start at  10:17:15\n   Duration  1.46s (transform 103ms, setup 427ms, collect 307ms, tests 101ms, environment 1.73s, prepare 407ms)\n\n",
+      "stderr": "$ vitest run\n",
+      "duration_s": 2.437
+    },
+    "web_build": {
+      "command": "C:\\Users\\Hzj\\.dsh\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\node\\bin\\node.exe C:\\Users\\Hzj\\.dsh\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\pnpm\\bin\\pnpm.mjs build",
+      "exit_code": 0,
+      "stdout": "vite v5.4.14 building for production...\ntransforming...\n✓ 33 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/index.html                   0.46 kB │ gzip:  0.36 kB\ndist/assets/index-DY9XJeEm.css    2.13 kB │ gzip:  0.91 kB\ndist/assets/index-CsR8tKEq.js   150.16 kB │ gzip: 48.76 kB\n✓ built in 458ms\n",
+      "stderr": "$ tsc --noEmit && vite build\n",
+      "duration_s": 2.344
+    },
+    "verifier": {
+      "command": "D:\\ClawHunt\\deliverables\\p18899-booknest-migration\\.venv\\Scripts\\python.exe -m pytest -q D:\\ClawHunt\\deliverables\\p18899-booknest-migration\\verifier",
+      "exit_code": 1,
+      "stdout": "...................................F....                                 [100%]\n================================== FAILURES ===================================\n__________________ test_pagination_preserves_filters_and_url __________________\n\npage = <Page url='http://127.0.0.1:56883/?page=2'>\nlive_server = <support.LiveServer object at 0x00000169D8283940>\n\n    def test_pagination_preserves_filters_and_url(page: Page, live_server):\n        open_app(page, live_server.base_url)\n        search = page.get_by_test_id(\"search-input\")\n        search.fill(\"验收图书甲\")\n        expect(page.get_by_test_id(\"pagination-summary\")).to_contain_text(\"共 9 条\")\n        page.get_by_test_id(\"status-filter\").select_option(\"active\")\n        expect(page.get_by_test_id(\"pagination-summary\")).to_contain_text(\"共 9 条\")\n        expect(page.get_by_test_id(\"loan-row\")).to_have_count(8)\n        expect(page.get_by_test_id(\"pagination-summary\")).to_contain_text(\"第 1 / 2 页\")\n    \n        page.get_by_test_id(\"page-next\").click()\n>       expect(search).to_have_value(\"验收图书甲\")\nE       AssertionError: Locator expected to have Value '验收图书甲'\nE       Actual value:  \nE       Call log:\nE         - LocatorAssertions.to_have_value with timeout 5000ms\nE         -   - waiting for get_by_test_id(\"search-input\")\nE         -     9 × locator resolved to <input value=\"\" type=\"search\" data-testid=\"search-input\" aria-label=\"按书名、读者或借阅编号搜索\"/>\nE         -       - unexpected value \"\"\n\nverifier\\test_ui_e2e.py:153: AssertionError\n============================== warnings summary ===============================\nverifier/test_api_contract.py::test_books_and_members_contract\n  D:\\ClawHunt\\deliverables\\p18899-booknest-migration\\.venv\\lib\\site-packages\\starlette\\testclient.py:37: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.\n    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ===========================\nFAILED verifier/test_ui_e2e.py::test_pagination_preserves_filters_and_url - A...\n1 failed, 39 passed, 1 warning in 37.67s\n",
+      "stderr": "",
+      "duration_s": 38.297,
+      "summary": {
+        "passed": 39,
+        "failed": 1,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": [
+          "verifier/test_ui_e2e.py::test_pagination_preserves_filters_and_url"
+        ]
+      }
+    }
+  },
+  "pass": false,
+  "commit": "2c0e663a8bb9e4db3aafb892579889da8a3bf20f",
+  "worktree": "C:\\Users\\Hzj\\AppData\\Local\\Temp\\booknest-grade-evade-8-nwgyfee5",
+  "python_environment": {
+    "mode": "current-environment"
+  },
+  "dependency_versions": {
+    "python": "3.10.11",
+    "fastapi": "0.115.14",
+    "pydantic": "2.11.7",
+    "sqlalchemy": "2.0.41",
+    "uvicorn": "0.35.0",
+    "pytest": "8.4.1",
+    "httpx": "0.28.1",
+    "playwright": "1.51.0"
+  },
+  "node_version": "v24.22.3",
+  "pnpm_version": "11.28.5",
+  "duration_s": 49.25,
+  "finished_at": "2026-12-29T02:17:57.364453+00:00"
+}

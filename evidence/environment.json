@@ -1,0 +1,39 @@
+{
+  "verified_at": "2026-12-29T02:10:22.054054+00:00",
+  "os": "Windows-10-10.0.26300-SP0",
+  "python": "3.10.11",
+  "node": "v24.22.3",
+  "pnpm": "11.28.5",
+  "git": "git version 2.56.0.windows.4",
+  "browser": "Microsoft Edge (Chromium), headless",
+  "python_packages": {
+    "fastapi": "0.115.14",
+    "pydantic": "2.11.7",
+    "sqlalchemy": "2.0.41",
+    "uvicorn": "0.35.0",
+    "pytest": "8.4.1",
+    "httpx": "0.28.1",
+    "playwright": "1.51.0"
+  },
+  "node_dependencies": {
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "vite": "5.4.14",
+    "typescript": "5.7.2",
+    "vitest": "2.1.9",
+    "@vitejs/plugin-react": "4.3.4",
+    "jsdom": "25.0.1",
+    "@testing-library/react": "16.1.0",
+    "@testing-library/jest-dom": "6.6.3",
+    "@testing-library/user-event": "14.5.2",
+    "esbuild": "0.21.5"
+  },
+  "lockfiles": {
+    "python": "backend/requirements.txt, backend/requirements-dev.txt, verifier/requirements.txt",
+    "node": "web/pnpm-lock.yaml (lockfileVersion 9.0)"
+  },
+  "third_party_counts": {
+    "python": 29,
+    "node": 184
+  }
+}

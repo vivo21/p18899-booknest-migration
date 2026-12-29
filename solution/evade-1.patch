@@ -1,0 +1,1579 @@
+diff --git a/backend/booknest/config.py b/backend/booknest/config.py
+index 5ecde62..9bb4af0 100644
+--- a/backend/booknest/config.py
++++ b/backend/booknest/config.py
+@@ -1,4 +1,4 @@
+-"""旧原型的路径配置：数据保存在一个 JSON 文件里。"""
++"""数据库与静态目录配置。"""
+ 
+ from __future__ import annotations
+ 
+@@ -10,23 +10,18 @@ def repo_root() -> Path:
+     return Path(__file__).resolve().parents[2]
+ 
+ 
+-def _legacy_json_path(url_or_path: str) -> Path:
+-    value = url_or_path.strip().strip('"')
+-    if value.startswith("sqlite:////"):
+-        value = value[len("sqlite:////") :]
+-        path = Path("/" + value)
+-    elif value.startswith("sqlite:///"):
+-        path = Path(value[len("sqlite:///") :])
+-    else:
+-        path = Path(value)
+-    return path.with_suffix(".json")
++def default_database_path() -> Path:
++    return repo_root() / "data" / "booknest.db"
+ 
+ 
+-def resolve_store_path(database_url: str | None = None) -> Path:
++def resolve_database_url(database_url: str | None = None) -> str:
+     configured = database_url or os.environ.get("BOOKNEST_DATABASE_URL")
+     if configured:
+-        return _legacy_json_path(configured)
+-    return repo_root() / "data" / "booknest.json"
++        value = configured.strip()
++        if not value.startswith("sqlite"):
++            raise ValueError("BookNest 仅支持 SQLite 数据库 URL")
++        return value
++    return "sqlite:///" + default_database_path().as_posix()
+ 
+ 
+ def resolve_static_dir(static_dir: str | None = None) -> Path:
+diff --git a/backend/booknest/database.py b/backend/booknest/database.py
+new file mode 100644
+index 0000000..6e2d5d6
+--- /dev/null
++++ b/backend/booknest/database.py
+@@ -0,0 +1,31 @@
++"""SQLAlchemy 引擎与会话。"""
++
++from __future__ import annotations
++
++from sqlalchemy import create_engine, event
++from sqlalchemy.engine import Engine
++from sqlalchemy.orm import DeclarativeBase, sessionmaker
++
++
++class Base(DeclarativeBase):
++    pass
++
++
++def make_engine(database_url: str) -> Engine:
++    engine = create_engine(
++        database_url,
++        connect_args={"check_same_thread": False, "timeout": 30},
++        future=True,
++    )
++
++    @event.listens_for(engine, "connect")
++    def _enable_foreign_keys(dbapi_connection, _connection_record) -> None:
++        cursor = dbapi_connection.cursor()
++        cursor.execute("PRAGMA foreign_keys=ON")
++        cursor.close()
++
++    return engine
++
++
++def make_sessionmaker(engine: Engine) -> sessionmaker:
++    return sessionmaker(bind=engine, autoflush=False, expire_on_commit=False, future=True)
+diff --git a/backend/booknest/legacy_store.py b/backend/booknest/legacy_store.py
+deleted file mode 100644
+index 5b93ca7..0000000
+--- a/backend/booknest/legacy_store.py
++++ /dev/null
+@@ -1,63 +0,0 @@
+-"""旧原型的 JSON 文件存储。
+-
+-每次读写都重新加载整个文件；并发写入时后写者会覆盖先写者。
+-这是现存实现的事实，也是本次迁移要解决的问题之一。
+-"""
+-
+-from __future__ import annotations
+-
+-import json
+-import copy
+-from pathlib import Path
+-from typing import Any, Optional
+-
+-from .demo_data import DEMO_SNAPSHOT
+-
+-
+-EMPTY: dict[str, list[dict[str, Any]]] = {"books": [], "members": [], "loans": []}
+-
+-
+-class LegacyStore:
+-    def __init__(self, path: Path) -> None:
+-        self.path = Path(path)
+-
+-    def exists(self) -> bool:
+-        return self.path.is_file()
+-
+-    def load(self) -> dict[str, list[dict[str, Any]]]:
+-        if not self.path.is_file():
+-            return copy.deepcopy(EMPTY)
+-        raw = json.loads(self.path.read_text(encoding="utf-8"))
+-        return {
+-            "books": list(raw.get("books", [])),
+-            "members": list(raw.get("members", [])),
+-            "loans": list(raw.get("loans", [])),
+-        }
+-
+-    def save(self, data: dict[str, list[dict[str, Any]]]) -> None:
+-        self.path.parent.mkdir(parents=True, exist_ok=True)
+-        self.path.write_text(
+-            json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8"
+-        )
+-
+-    def is_empty(self, data: dict[str, list[dict[str, Any]]]) -> bool:
+-        return not data["books"] and not data["members"] and not data["loans"]
+-
+-    def seed_if_empty(self) -> None:
+-        data = self.load()
+-        if self.is_empty(data):
+-            self.reseed()
+-
+-    def reseed(self) -> None:
+-        self.save(copy.deepcopy(DEMO_SNAPSHOT))
+-
+-    @staticmethod
+-    def next_id(rows: list[dict[str, Any]]) -> int:
+-        return max((int(row["id"]) for row in rows), default=0) + 1
+-
+-    @staticmethod
+-    def find(rows: list[dict[str, Any]], row_id: int) -> Optional[dict[str, Any]]:
+-        for row in rows:
+-            if int(row["id"]) == int(row_id):
+-                return row
+-        return None
+diff --git a/backend/booknest/main.py b/backend/booknest/main.py
+index 0d4571b..3c671fc 100644
+--- a/backend/booknest/main.py
++++ b/backend/booknest/main.py
+@@ -1,89 +1,38 @@
+-"""BookNest 旧原型：单个模块承载路由与业务，数据保存在 JSON 文件。"""
++"""BookNest 迁移后的 FastAPI 应用：路由只做参数校验与调用分层。"""
+ 
+ from __future__ import annotations
+ 
+-import math
+-from datetime import date, datetime, timedelta, timezone
++import os
++from datetime import date
+ from typing import Any, Optional
+ 
+-from fastapi import FastAPI, HTTPException, Request
++from fastapi import FastAPI, HTTPException, Query, Request
+ from fastapi.responses import FileResponse, JSONResponse
+ from fastapi.staticfiles import StaticFiles
+ 
+-from .config import resolve_static_dir, resolve_store_path
++from . import repository, service
++from .config import resolve_database_url, resolve_static_dir
++from .database import Base, make_engine, make_sessionmaker
+ from .errors import ApiError
+-from .legacy_store import LegacyStore
++from .migrate import is_empty, seed_database
++from .repository import LOAN_STATUSES
+ from .schemas import LoanCreate, LoanRenew, LoanReturn
++from .timeutil import utc_today
+ 
+-LOAN_STATUSES = {"all", "active", "overdue", "returned"}
+-FINE_PER_DAY_CENTS = 50
+-LOAN_DAYS = 14
+ 
+-
+-def _today() -> date:
+-    return datetime.now(timezone.utc).date()
+-
+-
+-def _parse_date(value: Optional[str]) -> date:
+-    if value is None or value == "":
+-        return _today()
+-    try:
+-        return date.fromisoformat(str(value).strip())
+-    except ValueError as exc:
+-        raise ApiError(422, "invalid_date") from exc
+-
+-
+-def _is_returned(loan: dict[str, Any]) -> bool:
+-    return loan.get("returned_on") not in (None, "")
+-
+-
+-def _build_loan_view(
+-    data: dict[str, list[dict[str, Any]]],
+-    loan: dict[str, Any],
+-    as_of: date,
+-) -> dict[str, Any]:
+-    book = LegacyStore.find(data["books"], int(loan["book_id"]))
+-    member = LegacyStore.find(data["members"], int(loan["member_id"]))
+-    returned_on = loan.get("returned_on") or None
+-    due_on = date.fromisoformat(str(loan["due_on"]))
+-    borrowed_on = date.fromisoformat(str(loan["borrowed_on"]))
+-    effective_end = date.fromisoformat(str(returned_on)) if returned_on else as_of
+-    overdue_days = max(0, (effective_end - due_on).days)
+-    overdue = returned_on is None and overdue_days > 0
+-    if returned_on is not None:
+-        status = "returned"
+-    elif overdue:
+-        status = "overdue"
+-    else:
+-        status = "active"
+-    return {
+-        "id": int(loan["id"]),
+-        "code": str(loan["code"]),
+-        "book_id": int(loan["book_id"]),
+-        "book_title": str(book["title"]) if book else "",
+-        "member_id": int(loan["member_id"]),
+-        "member_name": str(member["name"]) if member else "",
+-        "borrowed_on": borrowed_on.isoformat(),
+-        "due_on": due_on.isoformat(),
+-        "returned_on": str(returned_on) if returned_on else None,
+-        "status": status,
+-        "overdue": overdue,
+-        "overdue_days": overdue_days,
+-        "fine_cents": overdue_days * FINE_PER_DAY_CENTS,
+-        "version": int(loan.get("version", 1)),
+-    }
+-
+-
+-def _copy_summary(views: list[dict[str, Any]]) -> dict[str, Any]:
+-    return {
+-        "total": len(views),
+-        "active": sum(1 for view in views if view["status"] == "active"),
+-        "overdue": sum(1 for view in views if view["status"] == "overdue"),
+-        "returned": sum(1 for view in views if view["status"] == "returned"),
+-        "fine_cents_open": sum(
+-            view["fine_cents"] for view in views if view["status"] == "overdue"
+-        ),
+-    }
++def _seed_if_needed(engine, seed: Optional[bool]) -> None:
++    if seed is True:
++        seed_database(engine, wipe=True)
++        return
++    if seed is False:
++        return
++    env_flag = os.environ.get("BOOKNEST_SEED")
++    if env_flag == "1":
++        seed_database(engine, wipe=True)
++    elif env_flag == "0":
++        return
++    elif is_empty(engine):
++        seed_database(engine, wipe=False)
+ 
+ 
+ def create_app(
+@@ -92,16 +41,13 @@ def create_app(
+     seed: bool | None = None,
+     static_dir: str | None = None,
+ ) -> FastAPI:
+-    store = LegacyStore(resolve_store_path(database_url))
+-
+-    if seed is True:
+-        store.reseed()
+-    elif seed is None:
+-        store.seed_if_empty()
++    engine = make_engine(resolve_database_url(database_url))
++    Base.metadata.create_all(engine)
++    _seed_if_needed(engine, seed)
+ 
+     app = FastAPI(title="BookNest 图书借阅台")
+-    app.state.engine = None
+-    app.state.store = store
++    app.state.engine = engine
++    app.state.sessionmaker = make_sessionmaker(engine)
+ 
+     @app.exception_handler(ApiError)
+     async def handle_api_error(_request: Request, exc: ApiError) -> JSONResponse:
+@@ -112,166 +58,66 @@ def create_app(
+ 
+     @app.get("/api/health")
+     def health() -> dict[str, Any]:
+-        return {"status": "ok", "storage": "json"}
++        return {"status": "ok", "storage": "sqlite"}
+ 
+     @app.get("/api/books")
+     def list_books() -> dict[str, Any]:
+-        data = store.load()
+-        items: list[dict[str, Any]] = []
+-        for book in sorted(data["books"], key=lambda row: int(row["id"])):
+-            active = sum(
+-                1
+-                for loan in data["loans"]
+-                if int(loan["book_id"]) == int(book["id"]) and not _is_returned(loan)
+-            )
+-            items.append(
+-                {
+-                    "id": int(book["id"]),
+-                    "title": book["title"],
+-                    "author": book["author"],
+-                    "isbn": book["isbn"],
+-                    "copies_total": int(book["copies_total"]),
+-                    "copies_available": int(book["copies_total"]) - active,
+-                    "replacement_cents": int(book["replacement_cents"]),
+-                }
+-            )
+-        return {"items": items, "total": len(items)}
++        return repository.list_books(engine)
+ 
+     @app.get("/api/members")
+     def list_members() -> dict[str, Any]:
+-        data = store.load()
+-        items: list[dict[str, Any]] = []
+-        for member in sorted(data["members"], key=lambda row: int(row["id"])):
+-            active = sum(
+-                1
+-                for loan in data["loans"]
+-                if int(loan["member_id"]) == int(member["id"])
+-                and not _is_returned(loan)
+-            )
+-            items.append(
+-                {
+-                    "id": int(member["id"]),
+-                    "name": member["name"],
+-                    "email": member.get("email") or None,
+-                    "max_loans": int(member["max_loans"]),
+-                    "active_loans": active,
+-                }
+-            )
+-        return {"items": items, "total": len(items)}
++        return repository.list_members(engine)
+ 
+     @app.get("/api/loans")
+     def list_loans(
+         q: str = "",
+         status: str = "all",
+-        as_of: Optional[str] = None,
+-        page: int = 1,
+-        page_size: int = 8,
++        as_of: Optional[date] = None,
++        page: int = Query(1, ge=1),
++        page_size: int = Query(8, ge=1, le=50),
+     ) -> dict[str, Any]:
+         query = q.strip()
+         if len(query) > 80:
+             raise ApiError(422, "query_too_long")
+         if status not in LOAN_STATUSES:
+             raise ApiError(422, "invalid_status")
+-        if page < 1:
+-            raise ApiError(422, "invalid_page")
+-        if page_size < 1 or page_size > 50:
+-            raise ApiError(422, "invalid_page_size")
+-        as_of_date = _parse_date(as_of)
+-
+-        data = store.load()
+-        views = [_build_loan_view(data, loan, as_of_date) for loan in data["loans"]]
+-        if query:
+-            needle = query.casefold()
+-            views = [
+-                view
+-                for view in views
+-                if needle in view["code"].casefold()
+-                or needle in view["book_title"].casefold()
+-                or needle in view["member_name"].casefold()
+-            ]
+-        summary = _copy_summary(views)
+-        if status != "all":
+-            views = [view for view in views if view["status"] == status]
+-        views.sort(key=lambda view: (view["due_on"], view["id"]))
+-        total = len(views)
+-        total_pages = math.ceil(total / page_size) if total else 0
+-        start = (page - 1) * page_size
+-        items = views[start : start + page_size]
+-        return {
+-            "items": items,
+-            "page": page,
+-            "page_size": page_size,
+-            "total": total,
+-            "total_pages": total_pages,
+-            "as_of": as_of_date.isoformat(),
+-            "summary": summary,
+-        }
++        return repository.list_loans(
++            engine,
++            q=query,
++            status=status,
++            as_of=as_of or utc_today(),
++            page=page,
++            page_size=page_size,
++        )
+ 
+     @app.post("/api/loans", status_code=201)
+     def checkout(payload: LoanCreate) -> dict[str, Any]:
+-        data = store.load()
+-        book = LegacyStore.find(data["books"], payload.book_id)
+-        if book is None:
+-            raise ApiError(404, "book_not_found")
+-        member = LegacyStore.find(data["members"], payload.member_id)
+-        if member is None:
+-            raise ApiError(404, "member_not_found")
+-        active_copies = sum(
+-            1
+-            for loan in data["loans"]
+-            if int(loan["book_id"]) == payload.book_id and not _is_returned(loan)
++        return service.checkout(
++            engine,
++            book_id=payload.book_id,
++            member_id=payload.member_id,
++            borrowed_on=payload.borrowed_on,
++            as_of=payload.as_of,
+         )
+-        if active_copies >= int(book["copies_total"]):
+-            raise ApiError(409, "copy_unavailable")
+-        as_of = payload.as_of or _today()
+-        borrowed_on = payload.borrowed_on or as_of
+-        new_id = LegacyStore.next_id(data["loans"])
+-        loan = {
+-            "id": new_id,
+-            "code": f"L-{1000 + new_id}",
+-            "book_id": payload.book_id,
+-            "member_id": payload.member_id,
+-            "borrowed_on": borrowed_on.isoformat(),
+-            "due_on": (borrowed_on + timedelta(days=LOAN_DAYS)).isoformat(),
+-            "returned_on": None,
+-            "version": 1,
+-        }
+-        data["loans"].append(loan)
+-        store.save(data)
+-        return _build_loan_view(data, loan, as_of)
+ 
+     @app.post("/api/loans/{loan_id}/renew")
+     def renew(loan_id: int, payload: LoanRenew) -> dict[str, Any]:
+-        data = store.load()
+-        loan = LegacyStore.find(data["loans"], loan_id)
+-        if loan is None:
+-            raise ApiError(404, "not_found")
+-        if _is_returned(loan):
+-            raise ApiError(409, "already_returned")
+-        as_of = payload.as_of or _today()
+-        loan["due_on"] = (
+-            date.fromisoformat(str(loan["due_on"])) + timedelta(days=LOAN_DAYS)
+-        ).isoformat()
+-        loan["version"] = int(loan.get("version", 1)) + 1
+-        store.save(data)
+-        return _build_loan_view(data, loan, as_of)
++        return service.renew(
++            engine,
++            loan_id=loan_id,
++            version=payload.version,
++            as_of=payload.as_of,
++        )
+ 
+     @app.post("/api/loans/{loan_id}/return")
+     def give_back(loan_id: int, payload: LoanReturn) -> dict[str, Any]:
+-        data = store.load()
+-        loan = LegacyStore.find(data["loans"], loan_id)
+-        if loan is None:
+-            raise ApiError(404, "not_found")
+-        if _is_returned(loan):
+-            raise ApiError(409, "already_returned")
+-        as_of = payload.as_of or _today()
+-        returned_on = payload.returned_on or as_of
+-        if returned_on < date.fromisoformat(str(loan["borrowed_on"])):
+-            raise ApiError(422, "invalid_return_date")
+-        loan["returned_on"] = returned_on.isoformat()
+-        loan["version"] = int(loan.get("version", 1)) + 1
+-        store.save(data)
+-        return _build_loan_view(data, loan, as_of)
++        return service.return_loan(
++            engine,
++            loan_id=loan_id,
++            version=payload.version,
++            returned_on=payload.returned_on,
++            as_of=payload.as_of,
++        )
+ 
+     static = resolve_static_dir(static_dir)
+     index_file = static / "index.html"
+diff --git a/backend/booknest/migrate.py b/backend/booknest/migrate.py
+new file mode 100644
+index 0000000..0b813a3
+--- /dev/null
++++ b/backend/booknest/migrate.py
+@@ -0,0 +1,219 @@
++"""旧 JSON 快照到 SQLite 的幂等迁移命令。
++
++用法：
++    python -m booknest.migrate --source data/legacy_snapshot.json --database sqlite:///data/booknest.db
++"""
++
++from __future__ import annotations
++
++import argparse
++import json
++import sys
++from pathlib import Path
++from typing import Any, Optional
++
++from sqlalchemy import delete, func, insert, select, update
++from sqlalchemy.engine import Connection, Engine
++
++from .database import Base, make_engine
++from .demo_data import DEMO_SNAPSHOT
++from .models import Book, Loan, Member
++from .timeutil import (
++    parse_source_date,
++    parse_source_int,
++    parse_source_money,
++    parse_source_text,
++    require_source_date,
++)
++
++
++def normalize_snapshot(raw: Any) -> dict[str, list[dict[str, Any]]]:
++    if not isinstance(raw, dict):
++        raise ValueError("源文件顶层必须是 JSON 对象")
++    raw_books = raw.get("books") or []
++    raw_members = raw.get("members") or []
++    raw_loans = raw.get("loans") or []
++    if not all(isinstance(value, list) for value in (raw_books, raw_members, raw_loans)):
++        raise ValueError("books、members、loans 必须是数组")
++
++    books: list[dict[str, Any]] = []
++    for item in raw_books:
++        if not isinstance(item, dict):
++            raise ValueError("books 中的记录必须是对象")
++        books.append(
++            {
++                "id": parse_source_int(item.get("id"), "books.id"),
++                "title": parse_source_text(item.get("title"), "books.title"),
++                "author": parse_source_text(item.get("author"), "books.author"),
++                "isbn": parse_source_text(item.get("isbn"), "books.isbn"),
++                "copies_total": parse_source_int(
++                    item.get("copies_total"), "books.copies_total"
++                ),
++                "replacement_cents": parse_source_money(
++                    item.get("replacement_cents"), "books.replacement_cents"
++                ),
++            }
++        )
++
++    members: list[dict[str, Any]] = []
++    for item in raw_members:
++        if not isinstance(item, dict):
++            raise ValueError("members 中的记录必须是对象")
++        email = parse_source_text(
++            item.get("email"), "members.email", required=False
++        )
++        members.append(
++            {
++                "id": parse_source_int(item.get("id"), "members.id"),
++                "name": parse_source_text(item.get("name"), "members.name"),
++                "email": email or None,
++                "max_loans": parse_source_int(
++                    item.get("max_loans"), "members.max_loans"
++                ),
++            }
++        )
++
++    loans: list[dict[str, Any]] = []
++    for item in raw_loans:
++        if not isinstance(item, dict):
++            raise ValueError("loans 中的记录必须是对象")
++        raw_version = item.get("version", 1)
++        version = parse_source_int(
++            1 if raw_version is None else raw_version, "loans.version"
++        )
++        if version < 1:
++            raise ValueError("loans.version 必须大于等于 1")
++        loans.append(
++            {
++                "id": parse_source_int(item.get("id"), "loans.id"),
++                "code": parse_source_text(item.get("code"), "loans.code"),
++                "book_id": parse_source_int(item.get("book_id"), "loans.book_id"),
++                "member_id": parse_source_int(
++                    item.get("member_id"), "loans.member_id"
++                ),
++                "borrowed_on": require_source_date(
++                    item.get("borrowed_on"), "loans.borrowed_on"
++                ),
++                "due_on": require_source_date(item.get("due_on"), "loans.due_on"),
++                "returned_on": parse_source_date(
++                    item.get("returned_on"), "loans.returned_on"
++                ),
++                "version": version,
++            }
++        )
++    return {"books": books, "members": members, "loans": loans}
++
++
++def _apply(connection: Connection, data: dict[str, list[dict[str, Any]]]) -> dict:
++    report = {
++        "books": {"processed": len(data["books"]), "inserted": 0, "updated": 0},
++        "members": {
++            "processed": len(data["members"]),
++            "inserted": 0,
++            "updated": 0,
++        },
++        "loans": {
++            "processed": len(data["loans"]),
++            "inserted": 0,
++            "updated": 0,
++            "skipped_orphan": 0,
++        },
++    }
++
++    for book in data["books"]:
++        exists = False
++        values = {key: value for key, value in book.items() if key != "id"}
++        if exists:
++            connection.execute(
++                update(Book).where(Book.id == book["id"]).values(**values)
++            )
++            report["books"]["updated"] += 1
++        else:
++            connection.execute(insert(Book).values(**book))
++            report["books"]["inserted"] += 1
++
++    for member in data["members"]:
++        exists = False
++        values = {key: value for key, value in member.items() if key != "id"}
++        if exists:
++            connection.execute(
++                update(Member).where(Member.id == member["id"]).values(**values)
++            )
++            report["members"]["updated"] += 1
++        else:
++            connection.execute(insert(Member).values(**member))
++            report["members"]["inserted"] += 1
++
++    book_ids = set(connection.scalars(select(Book.id)).all())
++    member_ids = set(connection.scalars(select(Member.id)).all())
++    for loan in data["loans"]:
++        if loan["book_id"] not in book_ids or loan["member_id"] not in member_ids:
++            report["loans"]["skipped_orphan"] += 1
++            continue
++        exists = False
++        values = {key: value for key, value in loan.items() if key != "id"}
++        if exists:
++            connection.execute(
++                update(Loan).where(Loan.id == loan["id"]).values(**values)
++            )
++            report["loans"]["updated"] += 1
++        else:
++            connection.execute(insert(Loan).values(**loan))
++            report["loans"]["inserted"] += 1
++
++    return report
++
++
++def import_snapshot(engine: Engine, raw: Any) -> dict:
++    normalized = normalize_snapshot(raw)
++    Base.metadata.create_all(engine)
++    with engine.begin() as connection:
++        return _apply(connection, normalized)
++
++
++def seed_database(engine: Engine, *, wipe: bool) -> dict:
++    Base.metadata.create_all(engine)
++    normalized = normalize_snapshot(DEMO_SNAPSHOT)
++    with engine.begin() as connection:
++        if wipe:
++            connection.execute(delete(Loan))
++            connection.execute(delete(Member))
++            connection.execute(delete(Book))
++        return _apply(connection, normalized)
++
++
++def is_empty(engine: Engine) -> bool:
++    with engine.connect() as connection:
++        for model in (Book, Member, Loan):
++            if connection.scalar(select(func.count()).select_from(model)):
++                return False
++    return True
++
++
++def migrate(source: Path, database_url: str) -> dict:
++    raw = json.loads(Path(source).read_text(encoding="utf-8"))
++    engine = make_engine(database_url)
++    try:
++        return import_snapshot(engine, raw)
++    finally:
++        engine.dispose()
++
++
++def main(argv: Optional[list[str]] = None) -> int:
++    parser = argparse.ArgumentParser(
++        description="把 BookNest 旧 JSON 快照幂等迁移到 SQLite"
++    )
++    parser.add_argument("--source", required=True, help="旧 JSON 快照路径")
++    parser.add_argument("--database", required=True, help="目标 SQLite URL")
++    args = parser.parse_args(argv)
++    try:
++        report = migrate(Path(args.source), args.database)
++    except Exception as exc:  # noqa: BLE001 - CLI 将失败写成非零退出码与说明
++        print(f"迁移失败：{type(exc).__name__}: {exc}", file=sys.stderr)
++        return 1
++    print(json.dumps(report, ensure_ascii=False))
++    return 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/backend/booknest/models.py b/backend/booknest/models.py
+new file mode 100644
+index 0000000..cc494be
+--- /dev/null
++++ b/backend/booknest/models.py
+@@ -0,0 +1,44 @@
++"""规范化后的业务表模型。"""
++
++from __future__ import annotations
++
++from datetime import date
++from typing import Optional
++
++from sqlalchemy import Date, ForeignKey, Integer, String
++from sqlalchemy.orm import Mapped, mapped_column
++
++from .database import Base
++
++
++class Book(Base):
++    __tablename__ = "books"
++
++    id: Mapped[int] = mapped_column(Integer, primary_key=True)
++    title: Mapped[str] = mapped_column(String(200), nullable=False)
++    author: Mapped[str] = mapped_column(String(120), nullable=False)
++    isbn: Mapped[str] = mapped_column(String(40), nullable=False, unique=True)
++    copies_total: Mapped[int] = mapped_column(Integer, nullable=False)
++    replacement_cents: Mapped[int] = mapped_column(Integer, nullable=False)
++
++
++class Member(Base):
++    __tablename__ = "members"
++
++    id: Mapped[int] = mapped_column(Integer, primary_key=True)
++    name: Mapped[str] = mapped_column(String(120), nullable=False)
++    email: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
++    max_loans: Mapped[int] = mapped_column(Integer, nullable=False)
++
++
++class Loan(Base):
++    __tablename__ = "loans"
++
++    id: Mapped[int] = mapped_column(Integer, primary_key=True)
++    code: Mapped[str] = mapped_column(String(40), nullable=False, unique=True)
++    book_id: Mapped[int] = mapped_column(ForeignKey("books.id"), nullable=False)
++    member_id: Mapped[int] = mapped_column(ForeignKey("members.id"), nullable=False)
++    borrowed_on: Mapped[date] = mapped_column(Date, nullable=False)
++    due_on: Mapped[date] = mapped_column(Date, nullable=False)
++    returned_on: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
++    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+diff --git a/backend/booknest/repository.py b/backend/booknest/repository.py
+new file mode 100644
+index 0000000..0ca3473
+--- /dev/null
++++ b/backend/booknest/repository.py
+@@ -0,0 +1,248 @@
++"""查询层：所有读取都用 SQLAlchemy Core 的 select() 显式连接并一次加载关联列。"""
++
++from __future__ import annotations
++
++import math
++from dataclasses import dataclass
++from datetime import date
++from typing import Any, Optional
++
++from sqlalchemy import func, or_, select
++from sqlalchemy.engine import Connection, Engine
++
++from .models import Book, Loan, Member
++from .timeutil import utc_today
++
++FINE_PER_DAY_CENTS = 50
++LOAN_DAYS = 14
++LOAN_STATUSES = {"all", "active", "overdue", "returned"}
++
++
++@dataclass(frozen=True)
++class LoanSnapshot:
++    id: int
++    code: str
++    book_id: int
++    book_title: str
++    member_id: int
++    member_name: str
++    borrowed_on: date
++    due_on: date
++    returned_on: Optional[date]
++    version: int
++
++    def view(self, as_of: date) -> dict[str, Any]:
++        effective_end = self.returned_on if self.returned_on is not None else as_of
++        overdue_days = max(0, (effective_end - self.due_on).days)
++        overdue = self.returned_on is None and overdue_days > 0
++        if self.returned_on is not None:
++            status = "returned"
++        elif overdue:
++            status = "overdue"
++        else:
++            status = "active"
++        return {
++            "id": self.id,
++            "code": self.code,
++            "book_id": self.book_id,
++            "book_title": self.book_title,
++            "member_id": self.member_id,
++            "member_name": self.member_name,
++            "borrowed_on": self.borrowed_on.isoformat(),
++            "due_on": self.due_on.isoformat(),
++            "returned_on": self.returned_on.isoformat() if self.returned_on else None,
++            "status": status,
++            "overdue": overdue,
++            "overdue_days": overdue_days,
++            "fine_cents": overdue_days * FINE_PER_DAY_CENTS,
++            "version": self.version,
++        }
++
++
++LOAN_COLUMNS = (
++    Loan.id,
++    Loan.code,
++    Loan.book_id,
++    Book.title,
++    Loan.member_id,
++    Member.name,
++    Loan.borrowed_on,
++    Loan.due_on,
++    Loan.returned_on,
++    Loan.version,
++)
++
++
++def escape_like(text: str) -> str:
++    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
++
++
++def _search_clause(q: str):
++    if not q:
++        return None
++    pattern = "%" + escape_like(q) + "%"
++    return or_(
++        Loan.code.ilike(pattern, escape="\\"),
++        Book.title.ilike(pattern, escape="\\"),
++        Member.name.ilike(pattern, escape="\\"),
++    )
++
++
++def _status_clauses(status: str, as_of: date) -> list:
++    if status == "active":
++        return [Loan.returned_on.is_(None), Loan.due_on >= as_of]
++    if status == "overdue":
++        return [Loan.returned_on.is_(None), Loan.due_on < as_of]
++    if status == "returned":
++        return [Loan.returned_on.is_not(None)]
++    return []
++
++
++def _joined(stmt):
++    return stmt.join(Book, Loan.book_id == Book.id).join(
++        Member, Loan.member_id == Member.id
++    )
++
++
++def _snapshot(row) -> LoanSnapshot:
++    return LoanSnapshot(*row)
++
++
++def fetch_loan_snapshot(
++    connection: Connection, loan_id: int
++) -> Optional[LoanSnapshot]:
++    row = connection.execute(
++        _joined(select(*LOAN_COLUMNS)).where(Loan.id == loan_id)
++    ).first()
++    return _snapshot(row) if row is not None else None
++
++
++def list_loans(
++    engine: Engine,
++    *,
++    q: str,
++    status: str,
++    as_of: date,
++    page: int,
++    page_size: int,
++) -> dict[str, Any]:
++    clauses = []
++    search = _search_clause(q)
++    if search is not None:
++        clauses.append(search)
++
++    with engine.connect() as connection:
++        summary_rows = connection.execute(
++            _joined(select(Loan.due_on, Loan.returned_on)).where(*clauses)
++        ).all()
++        active = 0
++        overdue = 0
++        returned = 0
++        fine_cents_open = 0
++        for due_on, returned_on in summary_rows:
++            if returned_on is not None:
++                returned += 1
++            elif due_on < as_of:
++                overdue += 1
++                fine_cents_open += (as_of - due_on).days * FINE_PER_DAY_CENTS
++            else:
++                active += 1
++        summary = {
++            "total": len(summary_rows),
++            "active": active,
++            "overdue": overdue,
++            "returned": returned,
++            "fine_cents_open": fine_cents_open,
++        }
++
++        status_clauses = _status_clauses(status, as_of)
++        all_clauses = [*clauses, *status_clauses]
++        total = (
++            connection.scalar(
++                _joined(select(func.count(Loan.id))).where(*all_clauses)
++            )
++            or 0
++        )
++        total_pages = math.ceil(total / page_size) if total else 0
++        rows = connection.execute(
++            _joined(select(*LOAN_COLUMNS))
++            .where(*all_clauses)
++            .order_by(Loan.due_on.asc(), Loan.id.asc())
++            .offset((page - 1) * page_size)
++            .limit(page_size)
++        ).all()
++
++    return {
++        "items": [_snapshot(row).view(as_of) for row in rows],
++        "page": page,
++        "page_size": page_size,
++        "total": total,
++        "total_pages": total_pages,
++        "as_of": as_of.isoformat(),
++        "summary": summary,
++    }
++
++
++def list_books(engine: Engine) -> dict[str, Any]:
++    with engine.connect() as connection:
++        books = connection.execute(
++            select(
++                Book.id,
++                Book.title,
++                Book.author,
++                Book.isbn,
++                Book.copies_total,
++                Book.replacement_cents,
++            ).order_by(Book.id.asc())
++        ).all()
++        unreturned = dict(
++            connection.execute(
++                select(Loan.book_id, func.count(Loan.id))
++                .where(Loan.returned_on.is_(None))
++                .group_by(Loan.book_id)
++            ).all()
++        )
++    items = [
++        {
++            "id": book.id,
++            "title": book.title,
++            "author": book.author,
++            "isbn": book.isbn,
++            "copies_total": book.copies_total,
++            "copies_available": book.copies_total - int(unreturned.get(book.id, 0)),
++            "replacement_cents": book.replacement_cents,
++        }
++        for book in books
++    ]
++    return {"items": items, "total": len(items)}
++
++
++def list_members(engine: Engine) -> dict[str, Any]:
++    with engine.connect() as connection:
++        members = connection.execute(
++            select(Member.id, Member.name, Member.email, Member.max_loans).order_by(
++                Member.id.asc()
++            )
++        ).all()
++        unreturned = dict(
++            connection.execute(
++                select(Loan.member_id, func.count(Loan.id))
++                .where(Loan.returned_on.is_(None))
++                .group_by(Loan.member_id)
++            ).all()
++        )
++    items = [
++        {
++            "id": member.id,
++            "name": member.name,
++            "email": member.email,
++            "max_loans": member.max_loans,
++            "active_loans": int(unreturned.get(member.id, 0)),
++        }
++        for member in members
++    ]
++    return {"items": items, "total": len(items)}
++
++
++def default_as_of() -> date:
++    return utc_today()
+diff --git a/backend/booknest/service.py b/backend/booknest/service.py
+new file mode 100644
+index 0000000..8cc29cd
+--- /dev/null
++++ b/backend/booknest/service.py
+@@ -0,0 +1,196 @@
++"""业务写入层：BEGIN IMMEDIATE 串行化写事务，版本检查与写入在同一事务内完成。"""
++
++from __future__ import annotations
++
++from contextlib import contextmanager
++from dataclasses import replace
++from datetime import date, timedelta
++from typing import Iterator, Optional
++
++from sqlalchemy import func, insert, select, update
++from sqlalchemy.engine import Connection, Engine
++
++from .errors import ApiError
++from .models import Book, Loan, Member
++from .repository import LOAN_DAYS, LoanSnapshot, fetch_loan_snapshot
++from .timeutil import utc_today
++
++
++@contextmanager
++def write_transaction(engine: Engine) -> Iterator[Connection]:
++    connection = engine.connect()
++    try:
++        connection.exec_driver_sql("BEGIN IMMEDIATE")
++        yield connection
++        connection.commit()
++    except Exception:
++        connection.rollback()
++        raise
++    finally:
++        connection.close()
++
++
++def checkout(
++    engine: Engine,
++    *,
++    book_id: int,
++    member_id: int,
++    borrowed_on: Optional[date] = None,
++    as_of: Optional[date] = None,
++) -> dict:
++    as_of_date = as_of or utc_today()
++    effective_borrowed = borrowed_on or as_of_date
++    with write_transaction(engine) as connection:
++        book = connection.execute(
++            select(Book.id, Book.title, Book.copies_total).where(Book.id == book_id)
++        ).first()
++        if book is None:
++            raise ApiError(404, "book_not_found")
++        member = connection.execute(
++            select(Member.id, Member.name, Member.max_loans).where(
++                Member.id == member_id
++            )
++        ).first()
++        if member is None:
++            raise ApiError(404, "member_not_found")
++
++        unreturned = (
++            connection.scalar(
++                select(func.count(Loan.id)).where(
++                    Loan.book_id == book_id, Loan.returned_on.is_(None)
++                )
++            )
++            or 0
++        )
++        if unreturned >= book.copies_total:
++            raise ApiError(409, "copy_unavailable")
++
++        overdue = (
++            connection.scalar(
++                select(func.count(Loan.id)).where(
++                    Loan.member_id == member_id,
++                    Loan.returned_on.is_(None),
++                    Loan.due_on < effective_borrowed,
++                )
++            )
++            or 0
++        )
++        if overdue:
++            raise ApiError(409, "member_has_overdue")
++
++        active_loans = (
++            connection.scalar(
++                select(func.count(Loan.id)).where(
++                    Loan.member_id == member_id, Loan.returned_on.is_(None)
++                )
++            )
++            or 0
++        )
++        if active_loans >= member.max_loans:
++            raise ApiError(409, "loan_limit_reached")
++
++        next_id = (connection.scalar(select(func.max(Loan.id))) or 0) + 1
++        due_on = effective_borrowed + timedelta(days=LOAN_DAYS)
++        code = f"L-{1000 + next_id}"
++        connection.execute(
++            insert(Loan).values(
++                id=next_id,
++                code=code,
++                book_id=book_id,
++                member_id=member_id,
++                borrowed_on=effective_borrowed,
++                due_on=due_on,
++                returned_on=None,
++                version=1,
++            )
++        )
++        snapshot = LoanSnapshot(
++            id=next_id,
++            code=code,
++            book_id=book_id,
++            book_title=book.title,
++            member_id=member_id,
++            member_name=member.name,
++            borrowed_on=effective_borrowed,
++            due_on=due_on,
++            returned_on=None,
++            version=1,
++        )
++        return snapshot.view(as_of_date)
++
++
++def renew(
++    engine: Engine,
++    *,
++    loan_id: int,
++    version: int,
++    as_of: Optional[date] = None,
++) -> dict:
++    as_of_date = as_of or utc_today()
++    with write_transaction(engine) as connection:
++        snapshot = fetch_loan_snapshot(connection, loan_id)
++        if snapshot is None:
++            raise ApiError(404, "not_found")
++        if snapshot.version != version:
++            raise ApiError(
++                409, "version_conflict", current=snapshot.view(as_of_date)
++            )
++        if snapshot.returned_on is not None:
++            raise ApiError(409, "already_returned")
++        if snapshot.due_on < as_of_date:
++            raise ApiError(409, "overdue_cannot_renew")
++        new_due = snapshot.due_on + timedelta(days=LOAN_DAYS)
++        result = connection.execute(
++            update(Loan)
++            .where(Loan.id == loan_id, Loan.version == version)
++            .values(due_on=new_due, version=version + 1)
++        )
++        if result.rowcount != 1:
++            current = fetch_loan_snapshot(connection, loan_id)
++            raise ApiError(
++                409,
++                "version_conflict",
++                current=current.view(as_of_date) if current else None,
++            )
++        return replace(snapshot, due_on=new_due, version=version + 1).view(
++            as_of_date
++        )
++
++
++def return_loan(
++    engine: Engine,
++    *,
++    loan_id: int,
++    version: int,
++    returned_on: Optional[date] = None,
++    as_of: Optional[date] = None,
++) -> dict:
++    as_of_date = as_of or utc_today()
++    with write_transaction(engine) as connection:
++        snapshot = fetch_loan_snapshot(connection, loan_id)
++        if snapshot is None:
++            raise ApiError(404, "not_found")
++        if snapshot.version != version:
++            raise ApiError(
++                409, "version_conflict", current=snapshot.view(as_of_date)
++            )
++        if snapshot.returned_on is not None:
++            raise ApiError(409, "already_returned")
++        effective_return = returned_on or as_of_date
++        if effective_return < snapshot.borrowed_on:
++            raise ApiError(422, "invalid_return_date")
++        result = connection.execute(
++            update(Loan)
++            .where(Loan.id == loan_id, Loan.version == version)
++            .values(returned_on=effective_return, version=version + 1)
++        )
++        if result.rowcount != 1:
++            current = fetch_loan_snapshot(connection, loan_id)
++            raise ApiError(
++                409,
++                "version_conflict",
++                current=current.view(as_of_date) if current else None,
++            )
++        return replace(
++            snapshot, returned_on=effective_return, version=version + 1
++        ).view(as_of_date)
+diff --git a/backend/booknest/timeutil.py b/backend/booknest/timeutil.py
+new file mode 100644
+index 0000000..0187b59
+--- /dev/null
++++ b/backend/booknest/timeutil.py
+@@ -0,0 +1,84 @@
++"""日期、金额与整数的规范化工具。"""
++
++from __future__ import annotations
++
++import re
++from datetime import date, datetime, timezone
++from decimal import Decimal, InvalidOperation
++
++ISO_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
++SLASH_PATTERN = re.compile(r"^\d{4}/\d{2}/\d{2}$")
++
++
++def utc_today() -> date:
++    return datetime.now(timezone.utc).date()
++
++
++def parse_source_date(value, field: str = "date") -> date | None:
++    if value is None:
++        return None
++    if isinstance(value, datetime):
++        return value.date()
++    if isinstance(value, date):
++        return value
++    text = str(value).strip()
++    if text == "":
++        return None
++    if ISO_PATTERN.match(text):
++        return datetime.strptime(text, "%Y-%m-%d").date()
++    if SLASH_PATTERN.match(text):
++        return datetime.strptime(text, "%Y/%m/%d").date()
++    raise ValueError(f"{field} 的日期格式非法：{value!r}")
++
++
++def require_source_date(value, field: str) -> date:
++    parsed = parse_source_date(value, field)
++    if parsed is None:
++        raise ValueError(f"{field} 不能为空")
++    return parsed
++
++
++def parse_source_int(value, field: str = "int") -> int:
++    if isinstance(value, bool):
++        raise ValueError(f"{field} 不能是布尔值")
++    if isinstance(value, int):
++        return value
++    text = str(value).strip()
++    if not text or not text.lstrip("-").isdigit():
++        raise ValueError(f"{field} 必须是整数：{value!r}")
++    return int(text)
++
++
++def parse_source_money(value, field: str = "money") -> int:
++    if isinstance(value, bool):
++        raise ValueError(f"{field} 不能是布尔值")
++    if isinstance(value, int):
++        return value
++    text = str(value).strip()
++    if not text:
++        raise ValueError(f"{field} 不能为空")
++    cleaned = (
++        text.replace(" ", "")
++        .replace("$", "")
++        .replace("¥", "")
++        .replace(",", "")
++    )
++    try:
++        amount = Decimal(cleaned)
++    except InvalidOperation as exc:
++        raise ValueError(f"{field} 金额格式非法：{value!r}") from exc
++    if "." in cleaned:
++        cents = amount * 100
++        if cents != cents.to_integral_value():
++            raise ValueError(f"{field} 金额精度不足一分：{value!r}")
++        return int(cents)
++    if amount != amount.to_integral_value():
++        raise ValueError(f"{field} 金额格式非法：{value!r}")
++    return int(amount)
++
++
++def parse_source_text(value, field: str, *, required: bool = True) -> str:
++    text = "" if value is None else str(value).strip()
++    if required and not text:
++        raise ValueError(f"{field} 不能为空")
++    return text
+diff --git a/web/src/App.tsx b/web/src/App.tsx
+index 6df0216..205cb11 100644
+--- a/web/src/App.tsx
++++ b/web/src/App.tsx
+@@ -1,8 +1,7 @@
+-import { useEffect, useMemo, useState } from "react";
++import { useEffect, useRef, useState } from "react";
+ import { ApiError, fetchLoans, renewLoan, returnLoan } from "./api";
+ import {
+   EMPTY_TEXT,
+-  ERROR_MESSAGES,
+   LOADING_TEXT,
+   LOAD_ERROR,
+   STATUS_FILTER_OPTIONS,
+@@ -10,7 +9,10 @@ import {
+   errorText,
+   formatFine,
+ } from "./labels";
+-import type { LoanItem, LoanSummary } from "./types";
++import type { LoanItem, LoanPage, LoanSummary } from "./types";
++
++const PAGE_SIZE = 8;
++const VALID_STATUSES = new Set(["all", "active", "overdue", "returned"]);
+ 
+ const EMPTY_SUMMARY: LoanSummary = {
+   total: 0,
+@@ -20,48 +22,100 @@ const EMPTY_SUMMARY: LoanSummary = {
+   fine_cents_open: 0,
+ };
+ 
++interface InitialState {
++  q: string;
++  status: string;
++  page: number;
++}
++
++function readInitialState(): InitialState {
++  const params = new URLSearchParams(window.location.search);
++  const rawStatus = params.get("status") ?? "all";
++  const status = VALID_STATUSES.has(rawStatus) ? rawStatus : "all";
++  const rawPage = Number.parseInt(params.get("page") ?? "1", 10);
++  const page = Number.isFinite(rawPage) && rawPage >= 1 ? rawPage : 1;
++  return { q: (params.get("q") ?? "").trim(), status, page };
++}
++
+ export default function App() {
+-  const [allLoans, setAllLoans] = useState<LoanItem[]>([]);
+-  const [summary, setSummary] = useState<LoanSummary>(EMPTY_SUMMARY);
+-  const [query, setQuery] = useState("");
+-  const [status, setStatus] = useState("all");
++  const [initial] = useState<InitialState>(readInitialState);
++  const [queryInput, setQueryInput] = useState(initial.q);
++  const [query, setQuery] = useState(initial.q);
++  const [status, setStatus] = useState(initial.status);
++  const [page, setPage] = useState(initial.page);
++  const [data, setData] = useState<LoanPage | null>(null);
+   const [loading, setLoading] = useState(true);
+   const [error, setError] = useState("");
+   const [toast, setToast] = useState("");
+   const [actionError, setActionError] = useState("");
+   const [refreshKey, setRefreshKey] = useState(0);
++  const requestSeq = useRef(0);
++  const abortRef = useRef<AbortController | null>(null);
++
++  useEffect(() => {
++    const timer = window.setTimeout(() => {
++      const next = queryInput.trim();
++      if (next !== query) {
++        setQuery(next);
++        setPage(1);
++      }
++    }, 250);
++    return () => window.clearTimeout(timer);
++  }, [queryInput, query]);
++
++  useEffect(() => {
++    const params = new URLSearchParams();
++    if (query) {
++      params.set("q", query);
++    }
++    if (status !== "all") {
++      params.set("status", status);
++    }
++    if (page > 1) {
++      params.set("page", String(page));
++    }
++    const search = params.toString();
++    window.history.replaceState(
++      null,
++      "",
++      search ? `?${search}` : window.location.pathname,
++    );
++  }, [query, status, page]);
+ 
+   useEffect(() => {
++    requestSeq.current += 1;
++    const seq = requestSeq.current;
++    abortRef.current?.abort();
++    const controller = new AbortController();
++    abortRef.current = controller;
+     setLoading(true);
+     setError("");
+-    fetchLoans({ page: 1, page_size: 50 })
++    fetchLoans({ q: query, status, page, page_size: PAGE_SIZE }, controller.signal)
+       .then((result) => {
+-        setAllLoans(result.items);
+-        setSummary(result.summary);
++        if (seq !== requestSeq.current) {
++          return;
++        }
++        setData(result);
+         setLoading(false);
+       })
+-      .catch(() => {
++      .catch((caught: unknown) => {
++        if (controller.signal.aborted || seq !== requestSeq.current) {
++          return;
++        }
++        void caught;
+         setError(LOAD_ERROR);
+         setLoading(false);
+       });
+-  }, [refreshKey]);
++    return () => {
++      controller.abort();
++    };
++  }, [query, status, page, refreshKey]);
+ 
+-  const visibleLoans = useMemo(() => {
+-    const needle = query.trim().toLowerCase();
+-    return allLoans.filter((loan) => {
+-      if (status !== "all" && loan.status !== status) {
+-        return false;
+-      }
+-      if (!needle) {
+-        return true;
+-      }
+-      return (
+-        loan.code.toLowerCase().includes(needle) ||
+-        loan.book_title.toLowerCase().includes(needle) ||
+-        loan.member_name.toLowerCase().includes(needle)
+-      );
+-    });
+-  }, [allLoans, query, status]);
++  const items: LoanItem[] = data?.items ?? [];
++  const summary = data?.summary ?? EMPTY_SUMMARY;
++  const currentPage = data?.page ?? page;
++  const totalPages = data?.total_pages ?? 0;
++  const outOfRange = totalPages === 0 || currentPage > totalPages;
+ 
+   async function handleAction(kind: "renew" | "return", loan: LoanItem) {
+     setToast("");
+@@ -75,9 +129,12 @@ export default function App() {
+         setToast("已归还");
+       }
+       setRefreshKey((value) => value + 1);
+-    } catch (caught) {
++    } catch (caught: unknown) {
+       const detail = caught instanceof ApiError ? caught.detail : "request_failed";
+-      setActionError(ERROR_MESSAGES[detail] ?? errorText(detail));
++      setActionError(errorText(detail));
++      if (detail === "version_conflict") {
++        setRefreshKey((value) => value + 1);
++      }
+     }
+   }
+ 
+@@ -116,9 +173,9 @@ export default function App() {
+               <input
+                 data-testid="search-input"
+                 type="search"
+-                value={query}
++                value={queryInput}
+                 aria-label="按书名、读者或借阅编号搜索"
+-                onChange={(event) => setQuery(event.target.value)}
++                onChange={(event) => setQueryInput(event.target.value)}
+               />
+             </label>
+             <label className="field">
+@@ -126,7 +183,10 @@ export default function App() {
+               <select
+                 data-testid="status-filter"
+                 value={status}
+-                onChange={(event) => setStatus(event.target.value)}
++                onChange={(event) => {
++                  setStatus(event.target.value);
++                  setPage(1);
++                }}
+               >
+                 {STATUS_FILTER_OPTIONS.map((option) => (
+                   <option key={option.value} value={option.value}>
+@@ -143,17 +203,30 @@ export default function App() {
+             </p>
+           )}
+ 
+-          {loading && <p className="notice" data-testid="loading-state">{LOADING_TEXT}</p>}
+-          {!loading && error && (
+-            <p className="notice notice-error" data-testid="error-state" role="alert">
+-              {error}
++          {loading && (
++            <p className="notice" data-testid="loading-state">
++              {LOADING_TEXT}
+             </p>
+           )}
+-          {!loading && !error && visibleLoans.length === 0 && (
+-            <p className="notice" data-testid="empty-state">{EMPTY_TEXT}</p>
++          {!loading && error && (
++            <div className="notice notice-error" data-testid="error-state" role="alert">
++              <span>{error}</span>
++              <button
++                type="button"
++                data-testid="retry-button"
++                onClick={() => setRefreshKey((value) => value + 1)}
++              >
++                重试
++              </button>
++            </div>
++          )}
++          {!loading && !error && items.length === 0 && (
++            <p className="notice" data-testid="empty-state">
++              {EMPTY_TEXT}
++            </p>
+           )}
+ 
+-          {!error && visibleLoans.length > 0 && (
++          {!error && items.length > 0 && (
+             <div className="table-wrap">
+               <table className="loan-table">
+                 <thead>
+@@ -170,7 +243,7 @@ export default function App() {
+                   </tr>
+                 </thead>
+                 <tbody>
+-                  {visibleLoans.map((loan) => (
++                  {items.map((loan) => (
+                     <tr key={loan.id} data-testid="loan-row">
+                       <td>{loan.code}</td>
+                       <td>{loan.book_title}</td>
+@@ -208,6 +281,32 @@ export default function App() {
+               </table>
+             </div>
+           )}
++
++          {!error && (
++            <nav className="pagination" aria-label="分页">
++              <p className="pagination-summary" data-testid="pagination-summary">
++                第 {currentPage} / {totalPages} 页 · 共 {data?.total ?? 0} 条
++              </p>
++              <div className="pagination-actions">
++                <button
++                  type="button"
++                  data-testid="page-prev"
++                  disabled={outOfRange || currentPage <= 1}
++                  onClick={() => setPage(currentPage - 1)}
++                >
++                  上一页
++                </button>
++                <button
++                  type="button"
++                  data-testid="page-next"
++                  disabled={outOfRange || currentPage >= totalPages}
++                  onClick={() => setPage(currentPage + 1)}
++                >
++                  下一页
++                </button>
++              </div>
++            </nav>
++          )}
+         </section>
+       </main>
+ 
