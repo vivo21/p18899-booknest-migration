@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -85,11 +86,37 @@ def main() -> int:
         if commit not in readme:
             errors.append(f"{branch}: README 未包含完整 commit {commit}")
 
+    test_function_count = 0
+    for test_file in sorted((ROOT / "verifier").glob("test_*.py")):
+        for line in test_file.read_text(encoding="utf-8").splitlines():
+            if line.startswith("def test_"):
+                test_function_count += 1
+    if matrix.get("verifier_tests") != test_function_count:
+        errors.append(
+            "矩阵 verifier_tests={} 与源码测试函数数 {} 不一致".format(
+                matrix.get("verifier_tests"), test_function_count
+            )
+        )
+    for entry in matrix["branches"]:
+        run_path = ROOT / "evidence" / "runs" / f"{entry['branch']}.json"
+        if not run_path.is_file():
+            continue
+        run = json.loads(run_path.read_text(encoding="utf-8"))
+        summary = run.get("checks", {}).get("verifier", {}).get("summary", {})
+        total = sum(
+            int(summary.get(key, 0) or 0)
+            for key in ("passed", "failed", "errors", "skipped")
+        )
+        if total != test_function_count:
+            errors.append(
+                f"{entry['branch']}: verifier 运行总数 {total} != 源码测试函数数 {test_function_count}"
+            )
+
     manifest_path = ROOT / "evidence" / "screenshots" / "manifest.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     shots = manifest["shots"]
-    if len(shots) != 8:
-        errors.append(f"截图数量 {len(shots)} != 8")
+    if len(shots) != 10:
+        errors.append(f"截图数量 {len(shots)} != 10")
     hashes: set[str] = set()
     for shot in shots:
         path = manifest_path.parent / shot["file"]
@@ -138,15 +165,38 @@ def main() -> int:
         if (name, version) not in node_map:
             errors.append(f"environment.node_dependencies.{name}={version} 不在依赖清单中")
 
+    readme_needles = [
+        f"verifier {test_function_count} 条",
+        "公开后端 8 条",
+        "公开前端 7 条",
+        f"Python {python_packages['total']} 个",
+        f"Node {node_packages['total']} 个",
+    ]
+    for needle in readme_needles:
+        if needle not in readme:
+            errors.append(f"README 缺少自述数字：{needle}")
+    for key in ("python", "node", "pnpm"):
+        value = str(environment.get(key, ""))
+        if value and value not in readme:
+            errors.append(f"README 缺少环境版本 {key}={value}")
+    for name, version in environment.get("python_packages", {}).items():
+        if str(version) not in readme:
+            errors.append(f"README 缺少 Python 版本 {name}={version}")
+    for name, version in environment.get("node_dependencies", {}).items():
+        if str(version) not in readme:
+            errors.append(f"README 缺少 Node 版本 {name}={version}")
+
     if errors:
         for error in errors:
             print("ERROR:", error)
         print(f"FAILED: {len(errors)} 项不一致")
         return 1
     print(
-        "OK: {} 个分支的 SHA/运行结果/失败清单/README 一致；{} 张截图哈希、尺寸与断言一致；"
-        "Python {} 个、Node {} 个依赖条目自洽。".format(
+        "OK: {} 个分支的 SHA/运行结果/失败清单/README 一致；{} 个 verifier 测试函数的源码计数、矩阵与运行总数一致；"
+        "{} 张截图哈希、尺寸与断言一致；Python {} 个、Node {} 个依赖条目自洽；"
+        "README 中的测试数量、依赖数量与环境版本号已与源码/清单核对。".format(
             len(matrix["branches"]),
+            test_function_count,
             len(shots),
             python_packages["total"],
             node_packages["total"],

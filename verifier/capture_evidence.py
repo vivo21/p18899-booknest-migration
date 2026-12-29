@@ -9,6 +9,7 @@ import json
 import re
 import sys
 import tempfile
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -20,6 +21,7 @@ if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
 from support import (  # noqa: E402
+    DelayedApiProxy,
     LiveServer,
     e2e_snapshot,
     find_edge,
@@ -293,6 +295,76 @@ def main() -> int:
         page.get_by_test_id("retry-button").click()
         expect(page.get_by_test_id("loan-row").first).to_be_visible()
         checks.append("retry-button 点击后重新加载列表成功")
+
+        # 09 加载中状态
+        delayed_query = "验收图书 长夜将尽"
+        with DelayedApiProxy(server.base_url, delayed_query) as proxy:
+            page.goto(proxy.base_url, wait_until="domcontentloaded")
+            expect(page.get_by_role("heading", name="图书借阅台")).to_be_visible()
+            expect(page.get_by_test_id("loan-row").first).to_be_visible()
+            page.get_by_test_id("search-input").fill(delayed_query)
+            deadline = time.monotonic() + 8
+            while not proxy.seen.is_set() and time.monotonic() < deadline:
+                page.wait_for_timeout(50)
+            assert proxy.seen.is_set(), "没有捕获到被延迟的列表请求"
+            expect(page.get_by_test_id("loading-state")).to_be_visible()
+            expect(page.get_by_test_id("loading-state")).to_contain_text("加载中")
+            capture(
+                "09-loading-state.png",
+                "加载中：搜索请求被延迟时 loading-state 可见，显示“加载中…”",
+                state="q=验收图书 长夜将尽，GET /api/loans 被网络代理延迟",
+                expectations=[
+                    "loading-state 可见且含“加载中”",
+                    "列表请求仍在进行中",
+                ],
+            )
+            proxy.release.set()
+            expect(page.get_by_test_id("loan-row")).to_have_count(1)
+            expect(page.get_by_test_id("loan-row")).to_contain_text("L-3011")
+            expect(page.get_by_test_id("loading-state")).to_have_count(0)
+            checks.append("放行延迟请求后列表恢复 1 行且 loading-state 消失")
+
+        # 10 归还成功
+        page.goto(server.base_url, wait_until="domcontentloaded")
+        expect(page.get_by_role("heading", name="图书借阅台")).to_be_visible()
+        expect(page.get_by_test_id("loan-row").first).to_be_visible()
+        page.get_by_test_id("search-input").fill("L-3003")
+        row = page.get_by_test_id("loan-row")
+        expect(row).to_have_count(1)
+        with httpx.Client(base_url=server.base_url, timeout=10) as client:
+            before_return = client.get(
+                "/api/loans", params={"q": "L-3003", "as_of": today.isoformat()}
+            ).json()["items"][0]
+        row.get_by_test_id("action-return").click()
+        expect(page.get_by_test_id("toast")).to_contain_text("已归还")
+        expect(page.get_by_test_id("action-error")).to_have_count(0)
+        expect(row).to_contain_text("已归还")
+        expect(row.get_by_test_id("action-return")).to_have_count(0)
+        expect(row.get_by_test_id("action-renew")).to_have_count(0)
+        page.wait_for_function(
+            """(returned) => { const row = document.querySelector('[data-testid="loan-row"]'); return !!row && row.innerText.includes(returned); }""",
+            arg=today.isoformat(),
+        )
+        with httpx.Client(base_url=server.base_url, timeout=10) as client:
+            after_return = client.get(
+                "/api/loans", params={"q": "L-3003", "as_of": today.isoformat()}
+            ).json()["items"][0]
+        assert after_return["returned_on"] == today.isoformat()
+        assert after_return["status"] == "returned"
+        assert after_return["version"] == before_return["version"] + 1
+        capture(
+            "10-return-success.png",
+            "归还成功：点击归还后 toast 显示“已归还”，L-3003 行状态变为已归还、操作按钮消失、归还日期为当天、版本仅 +1",
+            state="q=L-3003，status=all，page=1",
+            expectations=[
+                "toast 含“已归还”",
+                "action-error 不存在",
+                "行内状态为已归还且 action-return 与 action-renew 均不存在",
+                "行内显示当天归还日期",
+                f"后端 version {before_return['version']}→{after_return['version']}、returned_on={after_return['returned_on']}",
+            ],
+        )
+        checks.append("action-return 成功路径：toast、行状态、按钮消失、API version +1 均实测")
 
         browser.close()
 

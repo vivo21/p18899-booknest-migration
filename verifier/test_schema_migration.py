@@ -370,3 +370,143 @@ def test_migration_malformed_source_is_atomic(tmp_path):
     failed_duplicate = run_migrate(duplicate_isbn_path, target, expect_success=False)
     assert failed_duplicate.returncode != 0
     assert logical_dump(db_path) == dump_before
+
+
+def test_migration_money_formats_extended(tmp_path):
+    snapshot = {
+        "books": [
+            book_dict(1, title="金额图书一", copies_total=1, replacement_cents="$5,800"),
+            book_dict(2, title="金额图书二", copies_total=1, replacement_cents="¥1,234"),
+            book_dict(3, title="金额图书三", copies_total=1, replacement_cents="58.1"),
+            book_dict(4, title="金额图书四", copies_total=1, replacement_cents="58.00"),
+        ],
+        "members": [member_dict(1, name="金额读者", max_loans=3)],
+        "loans": [],
+    }
+    _, url = make_db(tmp_path, snapshot)
+    app = create_candidate_app(url, seed=False)
+    with ClientScope(app) as client:
+        books = {item["id"]: item for item in client.get("/api/books").json()["items"]}
+        assert books[1]["replacement_cents"] == 5800
+        assert books[2]["replacement_cents"] == 1234
+        assert books[3]["replacement_cents"] == 5810
+        assert books[4]["replacement_cents"] == 5800
+
+
+def test_migration_second_run_overwrites_fields_and_continues_ids(tmp_path):
+    first = {
+        "books": [
+            book_dict(1, title="覆盖前图书", copies_total=2, replacement_cents=5000),
+            book_dict(2, title="借出图书", copies_total=2, replacement_cents=5000),
+        ],
+        "members": [member_dict(1, name="覆盖读者", max_loans=5)],
+        "loans": [
+            loan_dict(
+                1,
+                code="L-2001",
+                book_id=1,
+                member_id=1,
+                borrowed_on="2026-06-01",
+                due_on="2026-07-01",
+            ),
+            loan_dict(
+                10,
+                code="L-2010",
+                book_id=1,
+                member_id=1,
+                borrowed_on="2026-06-02",
+                due_on="2026-07-02",
+            ),
+        ],
+    }
+    second = {
+        "books": [
+            book_dict(
+                1,
+                title="覆盖后图书",
+                author="覆盖作者",
+                copies_total=3,
+                replacement_cents=6000,
+            ),
+            book_dict(2, title="借出图书", copies_total=2, replacement_cents=5000),
+            book_dict(3, title="新增图书", copies_total=1, replacement_cents=5000),
+        ],
+        "members": [member_dict(1, name="覆盖后读者", max_loans=6)],
+        "loans": [
+            loan_dict(
+                1,
+                code="L-2001",
+                book_id=1,
+                member_id=1,
+                borrowed_on="2026-06-01",
+                due_on="2026-07-05",
+                version=2,
+            ),
+            loan_dict(
+                10,
+                code="L-2010",
+                book_id=1,
+                member_id=1,
+                borrowed_on="2026-06-02",
+                due_on="2026-07-10",
+                version=2,
+            ),
+        ],
+    }
+    target = database_url(tmp_path / "overwrite.db")
+    source_first = write_snapshot(tmp_path / "overwrite-1.json", first)
+    source_second = write_snapshot(tmp_path / "overwrite-2.json", second)
+
+    first_report, _ = migrate_report(source_first, target)
+    assert first_report["books"] == {"processed": 2, "inserted": 2, "updated": 0}
+    assert first_report["members"] == {"processed": 1, "inserted": 1, "updated": 0}
+    assert first_report["loans"] == {
+        "processed": 2,
+        "inserted": 2,
+        "updated": 0,
+        "skipped_orphan": 0,
+    }
+
+    second_report, _ = migrate_report(source_second, target)
+    assert second_report["books"] == {"processed": 3, "inserted": 1, "updated": 2}
+    assert second_report["members"] == {"processed": 1, "inserted": 0, "updated": 1}
+    assert second_report["loans"] == {
+        "processed": 2,
+        "inserted": 0,
+        "updated": 2,
+        "skipped_orphan": 0,
+    }
+
+    app = create_candidate_app(target, seed=False)
+    with ClientScope(app) as client:
+        books = {item["id"]: item for item in client.get("/api/books").json()["items"]}
+        assert books[1]["title"] == "覆盖后图书"
+        assert books[1]["author"] == "覆盖作者"
+        assert books[1]["copies_total"] == 3
+        assert books[1]["replacement_cents"] == 6000
+        assert books[3]["title"] == "新增图书"
+
+        members = {item["id"]: item for item in client.get("/api/members").json()["items"]}
+        assert members[1]["name"] == "覆盖后读者"
+        assert members[1]["max_loans"] == 6
+        assert members[1]["active_loans"] == 2
+
+        loan = client.get(
+            "/api/loans", params={"as_of": "2026-06-15", "q": "L-2010", "page_size": 50}
+        ).json()["items"][0]
+        assert loan["version"] == 2
+        assert loan["due_on"] == "2026-07-10"
+        assert loan["book_title"] == "覆盖后图书"
+
+        created = client.post(
+            "/api/loans",
+            json={
+                "book_id": 2,
+                "member_id": 1,
+                "borrowed_on": "2026-06-15",
+                "as_of": "2026-06-15",
+            },
+        )
+        assert created.status_code == 201, created.text
+        assert created.json()["id"] == 11
+        assert created.json()["code"] == "L-1011"

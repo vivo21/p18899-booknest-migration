@@ -259,3 +259,98 @@ def test_load_error_state_and_retry(page: Page, live_server):
     page.unroute(pattern)
     page.get_by_test_id("retry-button").click()
     expect(page.get_by_test_id("loan-row").first).to_be_visible()
+
+
+def test_loading_state_visible_while_request_pending(page: Page, live_server):
+    delayed_query = "验收图书 长夜将尽"
+    with DelayedApiProxy(live_server.base_url, delayed_query) as proxy:
+        open_app(page, proxy.base_url)
+        page.get_by_test_id("search-input").fill(delayed_query)
+        deadline = time.monotonic() + 8
+        while not proxy.seen.is_set() and time.monotonic() < deadline:
+            page.wait_for_timeout(50)
+        assert proxy.seen.is_set(), "没有捕获到被延迟的列表请求"
+
+        expect(page.get_by_test_id("loading-state")).to_be_visible()
+        expect(page.get_by_test_id("loading-state")).to_contain_text("加载中")
+        proxy.release.set()
+        expect(page.get_by_test_id("loan-row")).to_have_count(1)
+        expect(page.get_by_test_id("loan-row")).to_contain_text("L-3011")
+        expect(page.get_by_test_id("loading-state")).to_have_count(0)
+
+
+def test_return_success_updates_row_and_shows_toast(page: Page, tmp_path):
+    as_of = today_iso()
+    _db_path, url = make_db(tmp_path, e2e_snapshot(utc_today()), "return.db")
+    with LiveServer(worktree_path(), url, seed=False, require_static=True) as server:
+        with httpx.Client(base_url=server.base_url, timeout=10) as client:
+            before = client.get(
+                "/api/loans", params={"q": "L-3003", "as_of": as_of}
+            ).json()["items"][0]
+        assert before["returned_on"] is None
+        assert before["version"] == 1
+        assert before["status"] == "active"
+
+        open_app(page, server.base_url)
+        page.get_by_test_id("search-input").fill("L-3003")
+        row = page.get_by_test_id("loan-row")
+        expect(row).to_have_count(1)
+        row.get_by_test_id("action-return").click()
+        expect(page.get_by_test_id("toast")).to_contain_text("已归还")
+        expect(page.get_by_test_id("action-error")).to_have_count(0)
+        expect(row).to_contain_text("已归还")
+        expect(row.get_by_test_id("action-return")).to_have_count(0)
+        expect(row.get_by_test_id("action-renew")).to_have_count(0)
+        page.wait_for_function(
+            """(returned) => { const row = document.querySelector('[data-testid="loan-row"]'); return !!row && row.innerText.includes(returned); }""",
+            arg=as_of,
+        )
+
+        with httpx.Client(base_url=server.base_url, timeout=10) as client:
+            after = client.get(
+                "/api/loans", params={"q": "L-3003", "as_of": as_of}
+            ).json()["items"][0]
+        assert after["returned_on"] == as_of
+        assert after["status"] == "returned"
+        assert after["version"] == before["version"] + 1
+
+
+def test_invalid_url_status_and_page_fall_back_to_defaults(page: Page, live_server):
+    page.goto(live_server.base_url + "/?status=bogus&page=0", wait_until="domcontentloaded")
+    expect(page.get_by_role("heading", name="图书借阅台")).to_be_visible()
+    expect(page.get_by_test_id("loan-row")).to_have_count(8)
+    expect(page.get_by_test_id("status-filter")).to_have_value("all")
+    expect(page.get_by_test_id("search-input")).to_have_value("")
+    expect(page.get_by_test_id("pagination-summary")).to_contain_text("第 1 / 2 页")
+    expect(page.get_by_test_id("page-prev")).to_be_disabled()
+    page.wait_for_function(
+        '''() => { const p = new URLSearchParams(window.location.search); return p.get("status") === null && p.get("page") === null; }'''
+    )
+
+    page.goto(live_server.base_url + "/?page=abc", wait_until="domcontentloaded")
+    expect(page.get_by_role("heading", name="图书借阅台")).to_be_visible()
+    expect(page.get_by_test_id("loan-row")).to_have_count(8)
+    expect(page.get_by_test_id("pagination-summary")).to_contain_text("第 1 / 2 页")
+    expect(page.get_by_test_id("page-prev")).to_be_disabled()
+    page.wait_for_function(
+        '''() => new URLSearchParams(window.location.search).get("page") === null'''
+    )
+
+
+def test_out_of_range_page_and_zero_total_disable_pagination(page: Page, live_server):
+    page.goto(live_server.base_url + "/?page=9", wait_until="domcontentloaded")
+    expect(page.get_by_role("heading", name="图书借阅台")).to_be_visible()
+    expect(page.get_by_test_id("empty-state")).to_contain_text("暂无借阅记录")
+    expect(page.get_by_test_id("loan-row")).to_have_count(0)
+    expect(page.get_by_test_id("pagination-summary")).to_contain_text("共 14 条")
+    expect(page.get_by_test_id("pagination-summary")).to_contain_text("/ 2 页")
+    expect(page.get_by_test_id("page-prev")).to_be_disabled()
+    expect(page.get_by_test_id("page-next")).to_be_disabled()
+
+    open_app(page, live_server.base_url)
+    page.get_by_test_id("search-input").fill("不存在的图书名称")
+    expect(page.get_by_test_id("empty-state")).to_contain_text("暂无借阅记录")
+    expect(page.get_by_test_id("pagination-summary")).to_contain_text("共 0 条")
+    expect(page.get_by_test_id("pagination-summary")).to_contain_text("/ 0 页")
+    expect(page.get_by_test_id("page-prev")).to_be_disabled()
+    expect(page.get_by_test_id("page-next")).to_be_disabled()

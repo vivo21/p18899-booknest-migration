@@ -366,3 +366,46 @@ def test_invalid_query_parameters_return_422(tmp_path):
         ):
             response = client.get("/api/loans", params=params)
             assert response.status_code == 422, (params, response.status_code, response.text)
+
+
+def test_q_boundary_80_and_81_and_whitespace(tmp_path):
+    from fastapi.testclient import TestClient
+
+    title_80 = "边" * 80
+    snapshot = {
+        "books": [book_dict(1, title=title_80, copies_total=2)],
+        "members": [member_dict(1, name="边界读者", max_loans=3)],
+        "loans": [
+            loan_dict(
+                1,
+                code="L-6001",
+                book_id=1,
+                member_id=1,
+                borrowed_on="2026-06-01",
+                due_on="2026-06-20",
+            )
+        ],
+    }
+    _, url = make_db(tmp_path, snapshot)
+    app = create_candidate_app(url, seed=False)
+    with TestClient(app) as client:
+        exactly = client.get(
+            "/api/loans",
+            params={"as_of": BASE_AS_OF, "q": title_80, "page_size": 50},
+        )
+        assert exactly.status_code == 200, exactly.text
+        assert exactly.json()["total"] == 1
+        assert exactly.json()["items"][0]["id"] == 1
+
+        too_long = client.get(
+            "/api/loans",
+            params={"as_of": BASE_AS_OF, "q": title_80 + "界", "page_size": 50},
+        )
+        assert too_long.status_code == 422
+
+        whitespace = client.get(
+            "/api/loans",
+            params={"as_of": BASE_AS_OF, "q": "   ", "page_size": 50},
+        )
+        assert whitespace.status_code == 200
+        assert whitespace.json()["total"] == 1

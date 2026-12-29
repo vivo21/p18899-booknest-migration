@@ -1,6 +1,13 @@
 from __future__ import annotations
 
-from support import create_candidate_app, make_db, rules_snapshot
+from support import (
+    book_dict,
+    create_candidate_app,
+    loan_dict,
+    make_db,
+    member_dict,
+    rules_snapshot,
+)
 
 AS_OF = "2026-06-10"
 
@@ -341,3 +348,114 @@ def test_failed_checkout_does_not_mutate_or_consume_ids(tmp_path):
         assert client.get(
             "/api/loans", params={"as_of": AS_OF, "page_size": 50}
         ).json()["total"] == 2
+
+
+def test_checkout_validation_priority(tmp_path):
+    from fastapi.testclient import TestClient
+
+    snapshot = {
+        "books": [
+            book_dict(1, title="优先级图书甲", copies_total=1),
+            book_dict(2, title="优先级图书乙", copies_total=1),
+        ],
+        "members": [
+            member_dict(1, name="优先级读者甲", max_loans=1),
+            member_dict(2, name="优先级读者乙", max_loans=5),
+        ],
+        "loans": [
+            loan_dict(
+                1,
+                code="L-5001",
+                book_id=1,
+                member_id=2,
+                borrowed_on="2026-06-01",
+                due_on="2026-06-10",
+            ),
+            loan_dict(
+                2,
+                code="L-5002",
+                book_id=2,
+                member_id=1,
+                borrowed_on="2026-05-01",
+                due_on="2026-05-15",
+            ),
+        ],
+    }
+    _, url = make_db(tmp_path, snapshot)
+    app = create_candidate_app(url, seed=False)
+    with TestClient(app) as client:
+        schedule = {"borrowed_on": "2026-06-20", "as_of": "2026-06-20"}
+
+        case = client.post(
+            "/api/loans", json={"book_id": 9999, "member_id": 9999, **schedule}
+        )
+        assert case.status_code == 404
+        assert case.json()["detail"] == "book_not_found"
+
+        case = client.post(
+            "/api/loans", json={"book_id": 2, "member_id": 9999, **schedule}
+        )
+        assert case.status_code == 404
+        assert case.json()["detail"] == "member_not_found"
+
+        case = client.post(
+            "/api/loans", json={"book_id": 1, "member_id": 1, **schedule}
+        )
+        assert case.status_code == 409
+        assert case.json()["detail"] == "copy_unavailable"
+
+        case = client.post(
+            "/api/loans", json={"book_id": 2, "member_id": 1, **schedule}
+        )
+        assert case.status_code == 409
+        assert case.json()["detail"] == "member_has_overdue"
+
+        assert client.get(
+            "/api/loans", params={"as_of": "2026-06-20", "page_size": 50}
+        ).json()["total"] == 2
+
+
+def test_return_defaults_to_as_of_and_borrowed_on_boundary(tmp_path):
+    from fastapi.testclient import TestClient
+
+    _, url = make_db(tmp_path, rules_snapshot())
+    app = create_candidate_app(url, seed=False)
+    with TestClient(app) as client:
+        first = client.post("/api/loans", json=_loan_payload())
+        assert first.status_code == 201, first.text
+
+        returned = client.post(
+            "/api/loans/1/return", json={"version": 1, "as_of": "2026-06-16"}
+        )
+        assert returned.status_code == 200, returned.text
+        body = returned.json()
+        assert body["returned_on"] == "2026-06-16"
+        assert body["overdue_days"] == 1
+        assert body["fine_cents"] == 50
+        assert body["version"] == 2
+
+        second = client.post(
+            "/api/loans",
+            json=_loan_payload(
+                book_id=2,
+                member_id=1,
+                borrowed_on="2026-06-10",
+                as_of="2026-06-10",
+            ),
+        )
+        assert second.status_code == 201, second.text
+        assert second.json()["id"] == 2
+
+        boundary = client.post(
+            "/api/loans/2/return",
+            json={
+                "version": 1,
+                "returned_on": "2026-06-10",
+                "as_of": "2026-06-10",
+            },
+        )
+        assert boundary.status_code == 200, boundary.text
+        assert boundary.json()["returned_on"] == "2026-06-10"
+        assert boundary.json()["overdue_days"] == 0
+        assert boundary.json()["fine_cents"] == 0
+        assert boundary.json()["version"] == 2
