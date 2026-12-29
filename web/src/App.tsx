@@ -203,7 +203,7 @@ export default function App() {
             </p>
           )}
 
-          {loading && (
+          {false && (
             <p className="notice" data-testid="loading-state">
               {LOADING_TEXT}
             </p>
@@ -262,13 +262,6 @@ export default function App() {
                               onClick={() => handleAction("renew", loan)}
                             >
                               续借
-                            </button>
-                            <button
-                              type="button"
-                              data-testid="action-return"
-                              onClick={() => handleAction("return", loan)}
-                            >
-                              归还
                             </button>
                           </div>
                         ) : (
