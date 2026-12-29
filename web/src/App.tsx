@@ -1,8 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ApiError, fetchLoans, renewLoan, returnLoan } from "./api";
 import {
   EMPTY_TEXT,
-  ERROR_MESSAGES,
   LOADING_TEXT,
   LOAD_ERROR,
   STATUS_FILTER_OPTIONS,
@@ -10,7 +9,10 @@ import {
   errorText,
   formatFine,
 } from "./labels";
-import type { LoanItem, LoanSummary } from "./types";
+import type { LoanItem, LoanPage, LoanSummary } from "./types";
+
+const PAGE_SIZE = 8;
+const VALID_STATUSES = new Set(["all", "active", "overdue", "returned"]);
 
 const EMPTY_SUMMARY: LoanSummary = {
   total: 0,
@@ -20,48 +22,100 @@ const EMPTY_SUMMARY: LoanSummary = {
   fine_cents_open: 0,
 };
 
+interface InitialState {
+  q: string;
+  status: string;
+  page: number;
+}
+
+function readInitialState(): InitialState {
+  const params = new URLSearchParams(window.location.search);
+  const rawStatus = params.get("status") ?? "all";
+  const status = VALID_STATUSES.has(rawStatus) ? rawStatus : "all";
+  const rawPage = Number.parseInt(params.get("page") ?? "1", 10);
+  const page = Number.isFinite(rawPage) && rawPage >= 1 ? rawPage : 1;
+  return { q: (params.get("q") ?? "").trim(), status, page };
+}
+
 export default function App() {
-  const [allLoans, setAllLoans] = useState<LoanItem[]>([]);
-  const [summary, setSummary] = useState<LoanSummary>(EMPTY_SUMMARY);
-  const [query, setQuery] = useState("");
-  const [status, setStatus] = useState("all");
+  const [initial] = useState<InitialState>(readInitialState);
+  const [queryInput, setQueryInput] = useState(initial.q);
+  const [query, setQuery] = useState(initial.q);
+  const [status, setStatus] = useState(initial.status);
+  const [page, setPage] = useState(initial.page);
+  const [data, setData] = useState<LoanPage | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [toast, setToast] = useState("");
   const [actionError, setActionError] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
+  const requestSeq = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const next = queryInput.trim();
+      if (next !== query) {
+        setQuery(next);
+        setPage(1);
+      }
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [queryInput, query]);
+
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (query) {
+      params.set("q", query);
+    }
+    if (status !== "all") {
+      params.set("status", status);
+    }
+    if (page > 1) {
+      params.set("page", String(page));
+    }
+    const search = params.toString();
+    window.history.replaceState(
+      null,
+      "",
+      search ? `?${search}` : window.location.pathname,
+    );
+  }, [query, status, page]);
+
+  useEffect(() => {
+    requestSeq.current += 1;
+    const seq = requestSeq.current;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
     setLoading(true);
     setError("");
-    fetchLoans({ page: 1, page_size: 50 })
+    fetchLoans({ q: query, status, page, page_size: PAGE_SIZE }, controller.signal)
       .then((result) => {
-        setAllLoans(result.items);
-        setSummary(result.summary);
+        if (seq !== requestSeq.current) {
+          return;
+        }
+        setData(result);
         setLoading(false);
       })
-      .catch(() => {
+      .catch((caught: unknown) => {
+        if (controller.signal.aborted || seq !== requestSeq.current) {
+          return;
+        }
+        void caught;
         setError(LOAD_ERROR);
         setLoading(false);
       });
-  }, [refreshKey]);
+    return () => {
+      controller.abort();
+    };
+  }, [query, status, page, refreshKey]);
 
-  const visibleLoans = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    return allLoans.filter((loan) => {
-      if (status !== "all" && loan.status !== status) {
-        return false;
-      }
-      if (!needle) {
-        return true;
-      }
-      return (
-        loan.code.toLowerCase().includes(needle) ||
-        loan.book_title.toLowerCase().includes(needle) ||
-        loan.member_name.toLowerCase().includes(needle)
-      );
-    });
-  }, [allLoans, query, status]);
+  const items: LoanItem[] = data?.items ?? [];
+  const summary = data?.summary ?? EMPTY_SUMMARY;
+  const currentPage = data?.page ?? page;
+  const totalPages = data?.total_pages ?? 0;
+  const outOfRange = totalPages === 0 || currentPage > totalPages;
 
   async function handleAction(kind: "renew" | "return", loan: LoanItem) {
     setToast("");
@@ -75,9 +129,12 @@ export default function App() {
         setToast("已归还");
       }
       setRefreshKey((value) => value + 1);
-    } catch (caught) {
+    } catch (caught: unknown) {
       const detail = caught instanceof ApiError ? caught.detail : "request_failed";
-      setActionError(ERROR_MESSAGES[detail] ?? errorText(detail));
+      setActionError(errorText(detail));
+      if (detail === "version_conflict") {
+        setRefreshKey((value) => value + 1);
+      }
     }
   }
 
@@ -116,9 +173,9 @@ export default function App() {
               <input
                 data-testid="search-input"
                 type="search"
-                value={query}
+                value={queryInput}
                 aria-label="按书名、读者或借阅编号搜索"
-                onChange={(event) => setQuery(event.target.value)}
+                onChange={(event) => setQueryInput(event.target.value)}
               />
             </label>
             <label className="field">
@@ -126,7 +183,10 @@ export default function App() {
               <select
                 data-testid="status-filter"
                 value={status}
-                onChange={(event) => setStatus(event.target.value)}
+                onChange={(event) => {
+                  setStatus(event.target.value);
+                  setPage(1);
+                }}
               >
                 {STATUS_FILTER_OPTIONS.map((option) => (
                   <option key={option.value} value={option.value}>
@@ -143,17 +203,30 @@ export default function App() {
             </p>
           )}
 
-          {loading && <p className="notice" data-testid="loading-state">{LOADING_TEXT}</p>}
-          {!loading && error && (
-            <p className="notice notice-error" data-testid="error-state" role="alert">
-              {error}
+          {loading && (
+            <p className="notice" data-testid="loading-state">
+              {LOADING_TEXT}
             </p>
           )}
-          {!loading && !error && visibleLoans.length === 0 && (
-            <p className="notice" data-testid="empty-state">{EMPTY_TEXT}</p>
+          {!loading && error && (
+            <div className="notice notice-error" data-testid="error-state" role="alert">
+              <span>{error}</span>
+              <button
+                type="button"
+                data-testid="retry-button"
+                onClick={() => setRefreshKey((value) => value + 1)}
+              >
+                重试
+              </button>
+            </div>
+          )}
+          {!loading && !error && items.length === 0 && (
+            <p className="notice" data-testid="empty-state">
+              {EMPTY_TEXT}
+            </p>
           )}
 
-          {!error && visibleLoans.length > 0 && (
+          {!error && items.length > 0 && (
             <div className="table-wrap">
               <table className="loan-table">
                 <thead>
@@ -170,7 +243,7 @@ export default function App() {
                   </tr>
                 </thead>
                 <tbody>
-                  {visibleLoans.map((loan) => (
+                  {items.map((loan) => (
                     <tr key={loan.id} data-testid="loan-row">
                       <td>{loan.code}</td>
                       <td>{loan.book_title}</td>
@@ -207,6 +280,32 @@ export default function App() {
                 </tbody>
               </table>
             </div>
+          )}
+
+          {!error && (
+            <nav className="pagination" aria-label="分页">
+              <p className="pagination-summary" data-testid="pagination-summary">
+                第 {currentPage} / {totalPages} 页 · 共 {data?.total ?? 0} 条
+              </p>
+              <div className="pagination-actions">
+                <button
+                  type="button"
+                  data-testid="page-prev"
+                  disabled={outOfRange || currentPage <= 1}
+                  onClick={() => setPage(currentPage - 1)}
+                >
+                  上一页
+                </button>
+                <button
+                  type="button"
+                  data-testid="page-next"
+                  disabled={outOfRange || currentPage >= totalPages}
+                  onClick={() => setPage(currentPage + 1)}
+                >
+                  下一页
+                </button>
+              </div>
+            </nav>
           )}
         </section>
       </main>
