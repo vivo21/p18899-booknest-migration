@@ -1,6 +1,6 @@
 # p18899 · BookNest 题包工作台自查报告
 
-状态：**已完成独立审查第 2 轮缺陷修复与全量回归，冻结待第 3 轮独立审查；本会话未向平台提交 solution，未调用任何改变订单状态的 API（仅 GET）。**
+状态：**已完成独立审查第 3 轮缺陷修复（交付正文数量与自述一致性），冻结待第 4 轮独立审查；本会话未向平台提交 solution，未调用任何改变订单状态的 API（仅 GET）。**
 本文档位于审查分支 `review-p18899`；写入本文档后的最终 review 提交 SHA 记录在交接文件 `delivery.json` 的 `commit_sha` 元数据中。
 
 ## 0. 平台字段回读（GET /api/v1/problems/18899，2026-12-29 二轮回读）
@@ -221,7 +221,15 @@ python verifier\run.py --branch alt-url-defaults --use-current-env --result-json
 | 审查缺陷 | 事实核对/复现 | 修改 | 回归证据 |
 | --- | --- | --- | --- |
 | medium：URL 非法参数回退测试要求默认参数必须从 URL 消失，超出 `TASK.md` 的“默认值可不写入”，拒绝只写出默认值的合规实现 | `TASK.md` 原文为“URL 查询参数 `q`、`status`、`page` 与当前筛选状态一致（默认值可不写入）”；旧断言要求 `status`/`page` 为 null；在 `solution-ref` 基础上仅改 URL 同步为始终写 `status=all&page=1` 的合规实现会以 48/49 失败（已复现并固化为 `alt-url-defaults`） | `verifier/test_ui_e2e.py` 的 `test_invalid_url_status_and_page_fall_back_to_defaults` 改为接受缺省或默认值（`status` ∈ {null, all}，`page` ∈ {null, 1}），并断言非法值 `bogus`/`0`/`abc` 不残留；新增第三种正确实现分支 `alt-url-defaults`（仅 2 行 URL 同步改动）；同步更新 `docs/VERIFIER-DESIGN.md`、`docs/BRANCHES.md`、README 与 REVIEW | `evidence/runs/alt-url-defaults.json`：49/49；`solution-ref`/`alt-ref` 49/49；`evade-10` 仍 48/49（唯一失败该 URL 回退用例）；全 15 个矩阵分支重跑 |
-| low：“每个规避分支只破坏一项要求”与 `evade-9` 同时删除归还按钮并隐藏 loading-state 的事实矛盾 | `evade-9` diff 同时改动 `action-return` 按钮块与 `loading-state` 渲染条件 | 统一 delivery 正文、README、SELF-CHECK、docs/REVIEW、docs/VERIFIER-DESIGN、solution/README 的措辞：多数分支各破坏一项；`evade-9` 的单个回归突变体同时覆盖归还按钮与 `loading-state` 两项 | 文档与 `delivery.json` solution_text 逐处核对一致 |
+| low：“每个规避分支只破坏一项要求”与 `evade-9` 同时删除归还按钮并隐藏 loading-state 的事实矛盾 | `evade-9` diff 同时改动 `action-return` 按钮块与 `loading-state` 渲染条件 | 统一 delivery 正文、README、SELF-CHECK、docs/REVIEW、docs/VERIFIER-DESIGN、solution/README 的措辞：多数分支各破坏一项；`evade-9` 的单个回归突变体同时覆盖归还按钮与 `loading-state` 两项 | Round 3 已统一措辞；Round 4 修正 delivery 正文中遗留的补丁/运行/实现数量，并由 `check_delivery_consistency.py` 断言一致（输出见交接 selfcheck.md） |
+
+## 4-C. 独立审查第 3 轮缺陷处置（Round 4）
+
+| 审查缺陷 | 事实核对/复现 | 修改 | 回归证据 |
+| --- | --- | --- | --- |
+| medium：交付正文的关键文件清单/数量仍是上一轮数据（13 个补丁、14 份运行、两套完整实现），遗漏 `alternate-url-defaults.patch` 与 `alt-url-defaults.json`，与仓库实际 14/15/3 不符（R3 自述一致性） | 对旧 `delivery.json` solution_text grep：命中“（13 个）”“（14 份原始运行 JSON）”“两套完整实现”；仓库实测 `solution/*.patch` 14 个（含 `alternate-url-defaults.patch`）、`evidence/runs/*.json` 15 份（含 `alt-url-defaults.json`）、正确实现分支 3 个（solution-ref/alt-ref/alt-url-defaults）；README 与 solution/README 已是 14/15/3；旧 SELF-CHECK 与 docs/REVIEW 的“逐处核对一致”表述过宽 | 修正 `generate_delivery.py` 的 solution_text：【关键文件】改为“solution/reference.patch、alternate.patch、alternate-url-defaults.patch、evade-*.patch（共 14 个）”“evidence/runs/（15 份原始运行 JSON，含 alt-url-defaults.json）”，AC1 改为“solution-ref、alt-ref 与 alt-url-defaults 是三套完整实现”；重新生成 `delivery.json`；新增交接目录 `check_delivery_consistency.py`，断言正文数字与仓库实际一致、`commit_sha` 与远程 `review-p18899` 一致、附件全部存在于 review 提交、无禁词/凭证；修正 SELF-CHECK 与 docs/REVIEW 的过宽表述 | `check_delivery_consistency.py` 输出记录在交接 selfcheck.md；`python verifier\validate_evidence.py` exit 0；`python scripts\linkcheck.py <delivery.json>` exit 0；delivery.json SHA-256 记录在交接 selfcheck.md |
+
+本轮只改交付正文生成器与文档（SELF-CHECK、docs/REVIEW），**未改任何实现代码、verifier 测试、补丁或证据运行结果**；因此 15 个分支的已提交运行 JSON 与矩阵仍有效，但仍在提交前重跑了 `validate_evidence.py`，并在最终 push 后用匿名克隆对新 commit 重新运行 validate。
 
 ## 5. 已知取舍与不确定性
 
