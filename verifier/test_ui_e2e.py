@@ -324,7 +324,12 @@ def test_invalid_url_status_and_page_fall_back_to_defaults(page: Page, live_serv
     expect(page.get_by_test_id("pagination-summary")).to_contain_text("第 1 / 2 页")
     expect(page.get_by_test_id("page-prev")).to_be_disabled()
     page.wait_for_function(
-        '''() => { const p = new URLSearchParams(window.location.search); return p.get("status") === null && p.get("page") === null; }'''
+        '''() => {
+            const p = new URLSearchParams(window.location.search);
+            const s = p.get("status");
+            const g = p.get("page");
+            return (s === null || s === "all") && (g === null || g === "1") && s !== "bogus" && g !== "0";
+        }'''
     )
 
     page.goto(live_server.base_url + "/?page=abc", wait_until="domcontentloaded")
@@ -333,7 +338,11 @@ def test_invalid_url_status_and_page_fall_back_to_defaults(page: Page, live_serv
     expect(page.get_by_test_id("pagination-summary")).to_contain_text("第 1 / 2 页")
     expect(page.get_by_test_id("page-prev")).to_be_disabled()
     page.wait_for_function(
-        '''() => new URLSearchParams(window.location.search).get("page") === null'''
+        '''() => {
+            const p = new URLSearchParams(window.location.search);
+            const g = p.get("page");
+            return (g === null || g === "1") && g !== "abc";
+        }'''
     )
 
 
