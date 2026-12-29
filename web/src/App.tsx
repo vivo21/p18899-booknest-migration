@@ -30,10 +30,9 @@ interface InitialState {
 
 function readInitialState(): InitialState {
   const params = new URLSearchParams(window.location.search);
-  const rawStatus = params.get("status") ?? "all";
-  const status = VALID_STATUSES.has(rawStatus) ? rawStatus : "all";
+  const status = params.get("status") ?? "all";
   const rawPage = Number.parseInt(params.get("page") ?? "1", 10);
-  const page = Number.isFinite(rawPage) && rawPage >= 1 ? rawPage : 1;
+  const page = Number.isFinite(rawPage) ? rawPage : 1;
   return { q: (params.get("q") ?? "").trim(), status, page };
 }
 
