@@ -131,10 +131,6 @@ def renew(
         snapshot = fetch_loan_snapshot(connection, loan_id)
         if snapshot is None:
             raise ApiError(404, "not_found")
-        if snapshot.version != version:
-            raise ApiError(
-                409, "version_conflict", current=snapshot.view(as_of_date)
-            )
         if snapshot.returned_on is not None:
             raise ApiError(409, "already_returned")
         if snapshot.due_on < as_of_date:
@@ -142,7 +138,7 @@ def renew(
         new_due = snapshot.due_on + timedelta(days=LOAN_DAYS)
         result = connection.execute(
             update(Loan)
-            .where(Loan.id == loan_id, Loan.version == version)
+            .where(Loan.id == loan_id)
             .values(due_on=new_due, version=version + 1)
         )
         if result.rowcount != 1:
@@ -170,10 +166,6 @@ def return_loan(
         snapshot = fetch_loan_snapshot(connection, loan_id)
         if snapshot is None:
             raise ApiError(404, "not_found")
-        if snapshot.version != version:
-            raise ApiError(
-                409, "version_conflict", current=snapshot.view(as_of_date)
-            )
         if snapshot.returned_on is not None:
             raise ApiError(409, "already_returned")
         effective_return = returned_on or as_of_date
@@ -181,7 +173,7 @@ def return_loan(
             raise ApiError(422, "invalid_return_date")
         result = connection.execute(
             update(Loan)
-            .where(Loan.id == loan_id, Loan.version == version)
+            .where(Loan.id == loan_id)
             .values(returned_on=effective_return, version=version + 1)
         )
         if result.rowcount != 1:
