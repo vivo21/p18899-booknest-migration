@@ -83,32 +83,17 @@ export default function App() {
   }, [query, status, page]);
 
   useEffect(() => {
-    requestSeq.current += 1;
-    const seq = requestSeq.current;
-    abortRef.current?.abort();
-    const controller = new AbortController();
-    abortRef.current = controller;
     setLoading(true);
     setError("");
-    fetchLoans({ q: query, status, page, page_size: PAGE_SIZE }, controller.signal)
+    fetchLoans({ q: query, status, page, page_size: PAGE_SIZE })
       .then((result) => {
-        if (seq !== requestSeq.current) {
-          return;
-        }
         setData(result);
         setLoading(false);
       })
-      .catch((caught: unknown) => {
-        if (controller.signal.aborted || seq !== requestSeq.current) {
-          return;
-        }
-        void caught;
+      .catch(() => {
         setError(LOAD_ERROR);
         setLoading(false);
       });
-    return () => {
-      controller.abort();
-    };
   }, [query, status, page, refreshKey]);
 
   const items: LoanItem[] = data?.items ?? [];
