@@ -121,7 +121,7 @@ python -m booknest.migrate --source <源JSON路径> --database <sqlite URL>
 - 文本字段去掉首尾空白；`title`、`author`、`isbn`、`name`、`code` 去掉空白后不得为空，否则迁移失败。
 - `email` 去空白后为空串时写入 NULL。
 - `copies_total`、`max_loans` 允许整数或纯数字字符串。
-- `replacement_cents` 允许整数分、纯数字字符串，或带 `$`、`¥`、千分位逗号、两位小数的字符串，例如 `"$58.00"` → `5800`、`"4,200"` → `4200`；精度不足一分的（如 `"58.005"`）视为非法。
+- `replacement_cents`：整数或字符串。字符串带小数点时按元计并换算为分（可带 `$`、`¥`、千分位逗号），例如 `"$58.00"` → `5800`、`"¥12.34"` → `1234`；不带小数点时按整数分读取（可带 `$`、`¥`、千分位逗号），例如 `"5800"` → `5800`、`"4,200"` → `4200`；精度不足一分的（如 `"58.005"`）视为非法。
 - `borrowed_on`、`due_on`、`returned_on` 允许 `YYYY-MM-DD` 与 `YYYY/MM/DD`；`returned_on` 为 `null` 或空串时写入 NULL；其他格式视为非法。
 - 借阅的 `version` 缺省为 1。
 - 借阅引用的 `book_id` 或 `member_id` 在导入后的库中不存在时，跳过该条借阅并计入 `skipped_orphan`；图书与读者本身不得跳过（字段非法即失败）。
