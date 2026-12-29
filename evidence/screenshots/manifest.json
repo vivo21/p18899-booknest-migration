@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-29T02:11:16.614502+00:00",
+  "generated_at": "2026-12-29T02:41:59.174131+00:00",
   "tool": "verifier/capture_evidence.py",
   "environment": {
     "browser": "Microsoft Edge (Chromium) headless",
@@ -9,10 +9,12 @@
     "snapshot": "verifier.e2e_snapshot(today)",
     "as_of": "2026-12-29"
   },
-  "total": 8,
-  "unique_sha256": 8,
+  "total": 10,
+  "unique_sha256": 10,
   "extra_checks": [
-    "retry-button 点击后重新加载列表成功"
+    "retry-button 点击后重新加载列表成功",
+    "放行延迟请求后列表恢复 1 行且 loading-state 消失",
+    "action-return 成功路径：toast、行状态、按钮消失、API version +1 均实测"
   ],
   "shots": [
     {
@@ -83,7 +85,7 @@
       ],
       "width": 1440,
       "height": 900,
-      "sha256": "07d0d62ff31327cf200870bafe434da2ab3d76cc5df954e26df039d6d6bc8e48",
+      "sha256": "8076e2689c0866b92c3fea7b32e1e3b16c85ed5d295af6a7774d0f442fd56c16",
       "tap_expect_ok": true
     },
     {
@@ -124,6 +126,35 @@
       "width": 1440,
       "height": 900,
       "sha256": "fd3999e04325b1c201018bb437ace116de0267ddaaedfd4b0f72fc77fdc6f97a",
+      "tap_expect_ok": true
+    },
+    {
+      "file": "09-loading-state.png",
+      "caption": "加载中：搜索请求被延迟时 loading-state 可见，显示“加载中…”",
+      "state": "q=验收图书 长夜将尽，GET /api/loans 被网络代理延迟",
+      "expectations": [
+        "loading-state 可见且含“加载中”",
+        "列表请求仍在进行中"
+      ],
+      "width": 1440,
+      "height": 900,
+      "sha256": "9aba1dc393a4fccde82776c99f172b265b43763366e8436451b530e9a2f44064",
+      "tap_expect_ok": true
+    },
+    {
+      "file": "10-return-success.png",
+      "caption": "归还成功：点击归还后 toast 显示“已归还”，L-3003 行状态变为已归还、操作按钮消失、归还日期为当天、版本仅 +1",
+      "state": "q=L-3003，status=all，page=1",
+      "expectations": [
+        "toast 含“已归还”",
+        "action-error 不存在",
+        "行内状态为已归还且 action-return 与 action-renew 均不存在",
+        "行内显示当天归还日期",
+        "后端 version 1→2、returned_on=2026-12-29"
+      ],
+      "width": 1440,
+      "height": 900,
+      "sha256": "c074bbcc25970f6e460ad1df9034ee47387d2bdc20f13ca2fa79de49acd15257",
       "tap_expect_ok": true
     }
   ]

@@ -356,7 +356,8 @@ def test_checkout_validation_priority(tmp_path):
     snapshot = {
         "books": [
             book_dict(1, title="优先级图书甲", copies_total=1),
-            book_dict(2, title="优先级图书乙", copies_total=1),
+            book_dict(2, title="优先级图书乙", copies_total=2),
+            book_dict(3, title="优先级图书丙", copies_total=1),
         ],
         "members": [
             member_dict(1, name="优先级读者甲", max_loans=1),
@@ -393,7 +394,7 @@ def test_checkout_validation_priority(tmp_path):
         assert case.json()["detail"] == "book_not_found"
 
         case = client.post(
-            "/api/loans", json={"book_id": 2, "member_id": 9999, **schedule}
+            "/api/loans", json={"book_id": 3, "member_id": 9999, **schedule}
         )
         assert case.status_code == 404
         assert case.json()["detail"] == "member_not_found"
