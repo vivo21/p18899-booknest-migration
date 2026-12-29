@@ -20,7 +20,6 @@ from .timeutil import utc_today
 def write_transaction(engine: Engine) -> Iterator[Connection]:
     connection = engine.connect()
     try:
-        connection.exec_driver_sql("BEGIN IMMEDIATE")
         yield connection
         connection.commit()
     except Exception:
